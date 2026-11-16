@@ -1,0 +1,20 @@
+{
+  "name": "test2_two_rarefactions",
+  "domain": [0.0, 1.0],
+  "x0": 0.5,
+  "nx": 1000,
+  "gamma": 1.4,
+  "W_L": {
+    "rho": 1.0,
+    "u": -2.0,
+    "p": 0.4
+  },
+  "W_R": {
+    "rho": 1.0,
+    "u": 2.0,
+    "p": 0.4
+  },
+  "tout": 0.15,
+  "solver": "exact",
+  "n_samples": 1000
+}
