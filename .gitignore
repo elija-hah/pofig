@@ -67,5 +67,3 @@ _vendor/
 *.log
 *.tmp
 *.temp
-core
-core.*
