@@ -23,6 +23,8 @@ struct TestConfig {
     double gamma;
     double tout;
     int n_samples;
+    int xt_nx;
+    int xt_nt;
     PrimitiveVars W_L;
     PrimitiveVars W_R;
 };
@@ -37,25 +39,22 @@ TestConfig readConfig(const std::string& filename) {
     file >> config;
 
     TestConfig cfg;
-    cfg.name = config["name"];
-    cfg.solver = config["solver"];
-    cfg.x_min = config["domain"][0];
-    cfg.x_max = config["domain"][1];
-    cfg.x0 = config["x0"];
-    cfg.gamma = config["gamma"];
-    cfg.tout = config["tout"];
+    cfg.name      = config["name"];
+    cfg.solver    = config["solver"];
+    cfg.x_min     = config["domain"][0];
+    cfg.x_max     = config["domain"][1];
+    cfg.x0        = config["x0"];
+    cfg.gamma     = config["gamma"];
+    cfg.tout      = config["tout"];
     cfg.n_samples = config["n_samples"];
-
-    auto solver = createSolver(cfg.solver);  
-    RiemannResult res = solver->solve(cfg.W_L, cfg.W_R, cfg.gamma);
-    std::cout << "  Решатель: " << solver->name() << "\n";
+    cfg.xt_nx     = config.value("xt_nx", 200);
+    cfg.xt_nt     = config.value("xt_nt", 100);
 
     cfg.W_L = {
         config["W_L"]["rho"],
         config["W_L"]["u"],
         config["W_L"]["p"]
     };
-
     cfg.W_R = {
         config["W_R"]["rho"],
         config["W_R"]["u"],
@@ -113,6 +112,92 @@ void writeWavesCSV(const std::string& filename,
 
     writeWave(res.left_wave, "left");
     writeWave(res.right_wave, "right");
+
+    // Контактный разрыв со скоростью u*
+    double pos_contact = x0 + res.u_star * tout;
+    file << "contact,center,"
+         << res.u_star << "," << res.u_star << ","
+         << pos_contact << "," << pos_contact << "\n";
+}
+
+void generateXTData(const TestConfig& cfg, const RiemannResult& res) {
+    int nx = cfg.xt_nx;
+    int nt = cfg.xt_nt;
+
+    std::string xt_dir = "output/data/xt/";
+    std::filesystem::create_directories(xt_dir);
+
+    std::string filename = xt_dir + cfg.name + "_xt.csv";
+    std::ofstream file(filename);
+    if (!file.is_open()) {
+        throw std::runtime_error("Не удалось создать файл: " + filename);
+    }
+
+    file << "x,t,rho,u,p,e,a,s\n";
+
+    double dx = (cfg.x_max - cfg.x_min) / (nx - 1);
+    double dt = cfg.tout / (nt - 1);
+
+    for (int j = 0; j < nt; ++j) {
+        double t = j * dt;
+        if (t < 1e-10) t = 1e-10;
+
+        for (int i = 0; i < nx; ++i) {
+            double x = cfg.x_min + i * dx;
+            double S = (x - cfg.x0) / t;
+
+            PrimitiveVars W = sampleSolution(S, cfg.W_L, cfg.W_R, res, cfg.gamma);
+            double e = internalEnergy(W.rho, W.p, cfg.gamma);
+            double a = soundSpeed(W.rho, W.p, cfg.gamma);
+            double s = W.p / std::pow(W.rho, cfg.gamma);
+
+            file << x << "," << t << ","
+                 << W.rho << "," << W.u << "," << W.p << ","
+                 << e << "," << a << "," << s << "\n";
+        }
+    }
+
+    std::cout << "  Записан x-t данные: " << filename << " (" << nx << "x" << nt << ")\n";
+}
+
+void generatePUData(const TestConfig& cfg,
+                    const RiemannResult& res,
+                    const ExactRiemannSolver& solver) {
+    std::string pu_dir = "output/data/pu/";
+    std::filesystem::create_directories(pu_dir);
+
+    // Получаем массив точек от решателя
+    auto curve = solver.computePU(cfg.W_L, cfg.W_R, cfg.gamma, res);
+
+    // 1. Сохраняем кривые
+    std::string curves_file = pu_dir + cfg.name + "_pu_curves.csv";
+    {
+        std::ofstream f(curves_file);
+        if (!f.is_open()) throw std::runtime_error("Не удалось создать " + curves_file);
+        
+        f << "p,u_left,u_right,left_type,right_type\n";
+        for (const auto& pt : curve) {
+            // Определяем тип волны для раскраски в Python
+            std::string lt = (pt.p > cfg.W_L.p) ? "shock" : "rarefaction";
+            std::string rt = (pt.p > cfg.W_R.p) ? "shock" : "rarefaction";
+            f << pt.p << "," << pt.u_left << "," << pt.u_right
+              << "," << lt << "," << rt << "\n";
+        }
+    }
+
+    // 2. Сохраняем характерные точки для маркеров на графике
+    std::string points_file = pu_dir + cfg.name + "_pu_points.csv";
+    {
+        std::ofstream f(points_file);
+        if (!f.is_open()) throw std::runtime_error("Не удалось создать " + points_file);
+        
+        f << "name,p,u\n";
+        f << "W_L,"    << cfg.W_L.p  << "," << cfg.W_L.u  << "\n";
+        f << "W_R,"    << cfg.W_R.p  << "," << cfg.W_R.u  << "\n";
+        f << "W_star," << res.p_star << "," << res.u_star << "\n";
+    }
+
+    std::cout << "  Записан p-u данные: " << curves_file << "\n";
 }
 
 void processTest(const std::string& config_file) {
@@ -120,8 +205,9 @@ void processTest(const std::string& config_file) {
 
     TestConfig cfg = readConfig(config_file);
 
-    ExactRiemannSolver solver;
-    RiemannResult res = solver.solve(cfg.W_L, cfg.W_R, cfg.gamma);
+    auto solver = createSolver(cfg.solver);
+    RiemannResult res = solver->solve(cfg.W_L, cfg.W_R, cfg.gamma);
+    std::cout << "  Решатель: " << solver->name() << "\n";
 
     if (res.vacuum) {
         std::cout << "  Обнаружен вакуум! Пропуск.\n";
@@ -131,34 +217,40 @@ void processTest(const std::string& config_file) {
     std::cout << "  p* = " << res.p_star << ", u* = " << res.u_star << "\n";
     std::cout << "  Итераций: " << res.iterations << ", GUESSP: " << res.guessp_branch << "\n";
 
-    // Вычисляем диапазон S из domain и t_out
     double S_min = (cfg.x_min - cfg.x0) / cfg.tout;
     double S_max = (cfg.x_max - cfg.x0) / cfg.tout;
-
     std::cout << "  S ∈ [" << S_min << ", " << S_max << "]\n";
 
     std::vector<double> x_vals(cfg.n_samples);
     std::vector<PrimitiveVars> solutions(cfg.n_samples);
-
     double dS = (S_max - S_min) / (cfg.n_samples - 1);
 
     for (int i = 0; i < cfg.n_samples; ++i) {
         double S = S_min + i * dS;
-        x_vals[i] = cfg.x0 + S * cfg.tout;  // x = x0 + S*t
-
+        x_vals[i] = cfg.x0 + S * cfg.tout;
         solutions[i] = sampleSolution(S, cfg.W_L, cfg.W_R, res, cfg.gamma);
     }
 
-    std::string output_dir = "output/";
-    std::filesystem::create_directories(output_dir);
+    // 1. x-t данные
+    generateXTData(cfg, res);
 
-    std::string csv_file = output_dir + cfg.name + ".csv";
+    // 2. Распределения (1D срез при t_out)
+    std::string dist_dir = "output/data/distributions/";
+    std::filesystem::create_directories(dist_dir);
+
+    std::string csv_file = dist_dir + cfg.name + ".csv";
     writeCSV(csv_file, x_vals, solutions, cfg.gamma);
     std::cout << "  Записан: " << csv_file << "\n";
 
-    std::string waves_file = output_dir + cfg.name + "_waves.csv";
+    std::string waves_file = dist_dir + cfg.name + "_waves.csv";
     writeWavesCSV(waves_file, res, cfg.x0, cfg.tout);
-    std::cout << "  Записан: " << waves_file << "\n\n";
+    std::cout << "  Записан: " << waves_file << "\n";
+
+    // 3. p-u данные — только для точного решателя
+    if (cfg.solver == "exact") {
+        ExactRiemannSolver exact_solver;
+        generatePUData(cfg, res, exact_solver);
+    }
 }
 
 int main(int argc, char* argv[]) {
@@ -173,7 +265,7 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        std::cout << "Готово! CSV-файлы записаны в папку output/\n";
+        std::cout << "Готово! Данные записаны в папку output/data/\n";
         return 0;
 
     } catch (const std::exception& e) {

@@ -16,5 +16,7 @@
   },
   "tout": 0.15,
   "solver": "exact",
-  "n_samples": 1000
+  "n_samples": 1000,
+  "xt_nx": 200,
+  "xt_nt": 100
 }

@@ -87,6 +87,42 @@ double ExactRiemannSolver::rhoStar(double p_star, double rho_K, double p_K, doub
     return rho_K * std::pow(base, exponent);
 }
 
+std::vector<PUPoint> ExactRiemannSolver::computePU(const PrimitiveVars& W_L,
+                                                   const PrimitiveVars& W_R,
+                                                   double gamma,
+                                                   const RiemannResult& res,
+                                                   int n) const {
+    double p_min = std::min({W_L.p, W_R.p, res.p_star}) * 0.05;
+    double p_max = std::max({W_L.p, W_R.p, res.p_star}) * 20.0;
+
+    std::vector<double> ps;
+    ps.reserve(n + 3);
+
+    // Логарифмическая сетка: равномерно покрывает порядки, нет дыр на лог-оси
+    for (int i = 0; i < n; ++i) {
+        double frac = static_cast<double>(i) / (n - 1);
+        ps.push_back(p_min * std::pow(p_max / p_min, frac));
+    }
+
+    // Гарантируем стык ветвей ровно в характерных точках
+    ps.push_back(W_L.p);
+    ps.push_back(W_R.p);
+    ps.push_back(res.p_star);
+    std::sort(ps.begin(), ps.end());
+    ps.erase(std::unique(ps.begin(), ps.end()), ps.end());
+
+    std::vector<PUPoint> out;
+    out.reserve(ps.size());
+    for (double p : ps) {
+        PUPoint pt;
+        pt.p       = p;
+        pt.u_left  = W_L.u - fK(p, W_L.rho, W_L.p, gamma);
+        pt.u_right = W_R.u + fK(p, W_R.rho, W_R.p, gamma);
+        out.push_back(pt);
+    }
+    return out;
+}
+
 // --- Главный публичный метод ---
 
 RiemannResult ExactRiemannSolver::solve(const PrimitiveVars& W_L, const PrimitiveVars& W_R, double gamma) const {
@@ -115,7 +151,7 @@ RiemannResult ExactRiemannSolver::solve(const PrimitiveVars& W_L, const Primitiv
         
         double numerator = fK(p_star_old, W_L.rho, W_L.p, gamma) 
                          + fK(p_star_old, W_R.rho, W_R.p, gamma) 
-                         + (W_R.u - W_L.u); // Обратите внимание: + (u_R - u_L)
+                         + (W_R.u - W_L.u);
         double denominator = dfK(p_star_old, W_L.rho, W_L.p, gamma) 
                            + dfK(p_star_old, W_R.rho, W_R.p, gamma);
 
