@@ -60,22 +60,26 @@ def plot_xt_diagram(xt_file, waves_file, output_file, test_name):
     im = ax.pcolormesh(X, T, RHO, shading='auto', cmap='coolwarm')
     plt.colorbar(im, ax=ax, label='ρ')
     
-    # Линии волн
+        # Линии волн
     t_line = np.linspace(0, t_unique[-1], 100)
-    x0 = (x_unique[0] + x_unique[-1]) / 2  # приблизительное x0
-    
+    x0 = (x_unique[0] + x_unique[-1]) / 2
+
     for wave in waves:
         if wave['type'] == 'shock':
             # Ударная волна — сплошная красная линия
             x_line = x0 + wave['speed_head'] * t_line
-            ax.plot(x_line, t_line, 'r-', linewidth=2.5, label=f'Ударная ({wave["side"]})')
-        else:
-            # Волна разрежения — веер
+            ax.plot(x_line, t_line, 'r-', linewidth=2.5, 
+                    label=f'Ударная ({wave["side"]})')
+    
+        elif wave['type'] == 'rarefaction':
+            # Волна разрежения — веер (голова, хвост, 5 промежуточных лучей)
             x_head = x0 + wave['speed_head'] * t_line
             x_tail = x0 + wave['speed_tail'] * t_line
-            ax.plot(x_head, t_line, 'b--', linewidth=2, label=f'Разрежение голова ({wave["side"]})')
-            ax.plot(x_tail, t_line, 'b:', linewidth=2, label=f'Разрежение хвост ({wave["side"]})')
-            
+            ax.plot(x_head, t_line, 'b--', linewidth=2, 
+                label=f'Разрежение голова ({wave["side"]})')
+            ax.plot(x_tail, t_line, 'b:', linewidth=2, 
+                label=f'Разрежение хвост ({wave["side"]})')
+        
             # 5 промежуточных лучей
             for k in range(1, 6):
                 alpha = k / 6.0
@@ -83,16 +87,12 @@ def plot_xt_diagram(xt_file, waves_file, output_file, test_name):
                 x_ray = x0 + speed * t_line
                 ax.plot(x_ray, t_line, 'b-', linewidth=1, alpha=0.5)
     
-    # Контактный разрыв — чёрная штриховая линия
-    u_star = None
-    for wave in waves:
-        if wave['type'] == 'contact':
-            u_star = wave['speed_head']
-            break
-
-    if u_star is not None:
-        x_contact = x0 + u_star * t_line
-        ax.plot(x_contact, t_line, 'k--', linewidth=2, label='Контактный разрыв')
+        elif wave['type'] == 'contact':
+            # Контактный разрыв — чёрная штриховая линия (рисуем только один раз)
+            if 'contact' not in [t.get_label() for t in ax.get_lines()]:
+                x_contact = x0 + wave['speed_head'] * t_line
+                ax.plot(x_contact, t_line, 'k--', linewidth=2, 
+                    label='Контактный разрыв')
     
     # Подписи областей
     ax.text(x_unique[0] + 0.02, t_unique[-1] * 0.1, 'W_L', 

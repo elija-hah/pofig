@@ -53,18 +53,50 @@ def plot_distributions(csv_file, waves_file, output_file, test_name):
     fig.suptitle(f'Тест {test_name}: Распределения величин', fontsize=16, fontweight='bold')
     
     # Функция для добавления вертикальных линий волн
-    def add_wave_lines(ax):
+    # legend_added — локальное множество для каждого вызова
+    def add_wave_lines(ax, legend_added):
         for wave in waves:
             if wave['type'] == 'shock':
-                # Ударная волна — одна линия
-                ax.axvline(x=wave['pos_head'], color='red', linestyle='--', 
-                          linewidth=2, label=f'Ударная ({wave["side"]})', alpha=0.7)
-            else:
+                # Ударная волна — красная штриховая линия
+                label = f'Ударная ({wave["side"]})'
+                if label not in legend_added:
+                    ax.axvline(x=wave['pos_head'], color='red', linestyle='--', 
+                              linewidth=2, label=label, alpha=0.7)
+                    legend_added.add(label)
+                else:
+                    ax.axvline(x=wave['pos_head'], color='red', linestyle='--', 
+                              linewidth=2, alpha=0.7)
+            
+            elif wave['type'] == 'rarefaction':
                 # Волна разрежения — две линии (голова и хвост)
-                ax.axvline(x=wave['pos_head'], color='blue', linestyle='--', 
-                          linewidth=2, label=f'Разрежение голова ({wave["side"]})', alpha=0.7)
-                ax.axvline(x=wave['pos_tail'], color='blue', linestyle=':', 
-                          linewidth=2, label=f'Разрежение хвост ({wave["side"]})', alpha=0.7)
+                label_head = f'Разрежение голова ({wave["side"]})'
+                if label_head not in legend_added:
+                    ax.axvline(x=wave['pos_head'], color='blue', linestyle='--', 
+                              linewidth=2, label=label_head, alpha=0.7)
+                    legend_added.add(label_head)
+                else:
+                    ax.axvline(x=wave['pos_head'], color='blue', linestyle='--', 
+                              linewidth=2, alpha=0.7)
+                
+                label_tail = f'Разрежение хвост ({wave["side"]})'
+                if label_tail not in legend_added:
+                    ax.axvline(x=wave['pos_tail'], color='blue', linestyle=':', 
+                              linewidth=2, label=label_tail, alpha=0.7)
+                    legend_added.add(label_tail)
+                else:
+                    ax.axvline(x=wave['pos_tail'], color='blue', linestyle=':', 
+                              linewidth=2, alpha=0.7)
+            
+            elif wave['type'] == 'contact':
+                # Контактный разрыв — чёрная штрихпунктирная линия
+                label = 'Контактный разрыв'
+                if label not in legend_added:
+                    ax.axvline(x=wave['pos_head'], color='black', linestyle='-.', 
+                              linewidth=2, label=label, alpha=0.7)
+                    legend_added.add(label)
+                else:
+                    ax.axvline(x=wave['pos_head'], color='black', linestyle='-.', 
+                              linewidth=2, alpha=0.7)
     
     # 1. Плотность ρ
     ax = axes[0, 0]
@@ -72,7 +104,7 @@ def plot_distributions(csv_file, waves_file, output_file, test_name):
     ax.set_xlabel('x')
     ax.set_ylabel('ρ')
     ax.set_title('Плотность')
-    add_wave_lines(ax)
+    add_wave_lines(ax, set())
     ax.legend(loc='best')
     
     # 2. Скорость u
@@ -81,7 +113,7 @@ def plot_distributions(csv_file, waves_file, output_file, test_name):
     ax.set_xlabel('x')
     ax.set_ylabel('u')
     ax.set_title('Скорость')
-    add_wave_lines(ax)
+    add_wave_lines(ax, set())
     ax.legend(loc='best')
     
     # 3. Давление p
@@ -90,7 +122,7 @@ def plot_distributions(csv_file, waves_file, output_file, test_name):
     ax.set_xlabel('x')
     ax.set_ylabel('p')
     ax.set_title('Давление')
-    add_wave_lines(ax)
+    add_wave_lines(ax, set())
     ax.legend(loc='best')
     
     # 4. Удельная внутренняя энергия e
@@ -99,7 +131,7 @@ def plot_distributions(csv_file, waves_file, output_file, test_name):
     ax.set_xlabel('x')
     ax.set_ylabel('e')
     ax.set_title('Удельная внутренняя энергия')
-    add_wave_lines(ax)
+    add_wave_lines(ax, set())
     ax.legend(loc='best')
     
     # 5. Скорость звука a
@@ -108,7 +140,7 @@ def plot_distributions(csv_file, waves_file, output_file, test_name):
     ax.set_xlabel('x')
     ax.set_ylabel('a')
     ax.set_title('Скорость звука')
-    add_wave_lines(ax)
+    add_wave_lines(ax, set())
     ax.legend(loc='best')
     
     # 6. Энтропийная функция s
@@ -117,7 +149,7 @@ def plot_distributions(csv_file, waves_file, output_file, test_name):
     ax.set_xlabel('x')
     ax.set_ylabel('s')
     ax.set_title('Энтропийная функция s = p/ρ^γ')
-    add_wave_lines(ax)
+    add_wave_lines(ax, set())
     ax.legend(loc='best')
     
     plt.tight_layout()
