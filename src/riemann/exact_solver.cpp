@@ -98,7 +98,7 @@ std::vector<PUPoint> ExactRiemannSolver::computePU(const PrimitiveVars& W_L,
     std::vector<double> ps;
     ps.reserve(n + 3);
 
-    // Логарифмическая сетка: равномерно покрывает порядки, нет дыр на лог-оси
+    // Логарифмическая сетка
     for (int i = 0; i < n; ++i) {
         double frac = static_cast<double>(i) / (n - 1);
         ps.push_back(p_min * std::pow(p_max / p_min, frac));
@@ -122,8 +122,6 @@ std::vector<PUPoint> ExactRiemannSolver::computePU(const PrimitiveVars& W_L,
     }
     return out;
 }
-
-// --- Главный публичный метод ---
 
 RiemannResult ExactRiemannSolver::solve(const PrimitiveVars& W_L, const PrimitiveVars& W_R, double gamma) const {
     RiemannResult res;

@@ -9,4 +9,4 @@ struct ConservativeVars {
 };
 
 ConservativeVars toConservative(const PrimitiveVars& W, double gamma);
-PrimitiveVars    toPrimitive  (const ConservativeVars& U, double gamma);
+PrimitiveVars toPrimitive(const ConservativeVars& U, double gamma);

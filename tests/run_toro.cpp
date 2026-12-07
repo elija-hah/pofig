@@ -6,7 +6,7 @@
 
 #include "riemann/exact_solver.h"
 
-// Структура для хранения данных теста и эталонных значений (из табл. 4.1 и 4.3 Торо)
+// Структура для хранения данных теста и эталонных значений
 struct ToroTestCase {
     std::string name;
     double rho_L, u_L, p_L;
