@@ -17,7 +17,8 @@ public:
     int getTotalPositivityFixes() const override { return total_positivity_fixes_; }
     int getTotalRiemannCalls() const override { return total_riemann_calls_; }
     int getTotalFluxCalls() const override { return total_flux_calls_; }
-
+    void setBoundaryType(const std::string& type) override { boundary_type_ = type; }
+    
 private:
     int n_cells_;
     double gamma_;
@@ -27,6 +28,7 @@ private:
     // Индексы: 0,1 — левые фиктивные, 2..n+1 — основные, n+2,n+3 — правые фиктивные
     // Размер массива: n_cells + 4
     std::vector<PrimitiveVars> cells_;
+    std::string boundary_type_ = "free_exit";
     
     // Статистика
     int total_positivity_fixes_ = 0;

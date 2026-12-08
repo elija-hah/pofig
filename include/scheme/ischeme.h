@@ -26,6 +26,7 @@ public:
     virtual std::vector<ConservativeVars> getConservativeSolution() const = 0;
 
     virtual void resetStatistics() = 0;
+    virtual void setBoundaryType(const std::string& type) { (void)type; }
     virtual int getTotalPositivityFixes() const = 0;
     virtual int getTotalRiemannCalls() const = 0;
     virtual int getTotalFluxCalls() const = 0;

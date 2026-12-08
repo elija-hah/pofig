@@ -1,0 +1,14 @@
+{
+  "name": "entropy_wave",
+  "scheme": "godunov",
+  "initial_type": "smooth",
+  "domain": [0.0, 1.0],
+  "gamma": 1.4,
+  "rho_amp": 0.2,
+  "u_const": 1.0,
+  "p_const": 1.0,
+  "boundary": "free_exit",
+  "tout": 1.0,
+  "n_cells": 100,
+  "cfl": 0.5
+}

@@ -14,7 +14,8 @@ public:
     int getTotalPositivityFixes() const override { return total_positivity_fixes_; }
     int getTotalRiemannCalls() const override { return total_riemann_calls_; }
     int getTotalFluxCalls() const override { return total_flux_calls_; }
-
+    void setBoundaryType(const std::string& type) override { boundary_type_ = type; }
+    
 private:
     int n_cells_ = 0;
     double gamma_ = 1.4;
@@ -23,6 +24,7 @@ private:
     int total_positivity_fixes_ = 0;
     int total_riemann_calls_ = 0;
     int total_flux_calls_ = 0;
+    std::string boundary_type_ = "free_exit";
 
     void applyBoundaryConditions();
 };

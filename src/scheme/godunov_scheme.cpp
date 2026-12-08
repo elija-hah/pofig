@@ -108,12 +108,15 @@ void GodunovScheme::resetStatistics() {
 }
 
 void GodunovScheme::applyBoundaryConditions() {
-    // Свободный выход: фиктивные ячейки равны крайним основным
-    // Левые фиктивные (индексы 0, 1) = первая основная (индекс 2)
-    cells_[0] = cells_[2];
-    cells_[1] = cells_[2];
-    
-    // Правые фиктивные (индексы n+2, n+3) = последняя основная (индекс n+1)
-    cells_[n_cells_ + 2] = cells_[n_cells_ + 1];
-    cells_[n_cells_ + 3] = cells_[n_cells_ + 1];
+    if (boundary_type_ == "periodic") {
+        cells_[0] = cells_[n_cells_];
+        cells_[1] = cells_[n_cells_ + 1];
+        cells_[n_cells_ + 2] = cells_[2];
+        cells_[n_cells_ + 3] = cells_[3];
+    } else {
+        cells_[0] = cells_[2];
+        cells_[1] = cells_[2];
+        cells_[n_cells_ + 2] = cells_[n_cells_ + 1];
+        cells_[n_cells_ + 3] = cells_[n_cells_ + 1];
+    }
 }

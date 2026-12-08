@@ -105,3 +105,18 @@ bool checkPositivity(const std::vector<PrimitiveVars>& solution) {
     }
     return true;
 }
+
+double computeL1ErrorSmooth(const std::vector<PrimitiveVars>& numerical, double amp, double u_const, double tout) {
+    int N = static_cast<int>(numerical.size());
+    if (N == 0) return 0.0;
+    double dx = 1.0 / N;
+    double err = 0.0;
+    const double PI = 3.14159265358979323846;
+    for (int i = 0; i < N; ++i) {
+        double x_center = (i + 0.5) * dx;
+        // Точное решение: rho(x,t) = 1 + amp*sin(2*pi*(x - u*t))
+        double rho_exact = 1.0 + amp * std::sin(2.0 * PI * (x_center - u_const * tout));
+        err += std::abs(numerical[i].rho - rho_exact);
+    }
+    return err / N;
+}

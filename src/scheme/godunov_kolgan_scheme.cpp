@@ -112,6 +112,15 @@ void GodunovKolganScheme::resetStatistics() {
 }
 
 void GodunovKolganScheme::applyBoundaryConditions() {
-    cells_[0] = cells_[1] = cells_[2];
-    cells_[n_cells_ + 2] = cells_[n_cells_ + 3] = cells_[n_cells_ + 1];
+    if (boundary_type_ == "periodic") {
+        cells_[0] = cells_[n_cells_];
+        cells_[1] = cells_[n_cells_ + 1];
+        cells_[n_cells_ + 2] = cells_[2];
+        cells_[n_cells_ + 3] = cells_[3];
+    } else {
+        cells_[0] = cells_[2];
+        cells_[1] = cells_[2];
+        cells_[n_cells_ + 2] = cells_[n_cells_ + 1];
+        cells_[n_cells_ + 3] = cells_[n_cells_ + 1];
+    }
 }

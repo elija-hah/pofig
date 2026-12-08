@@ -19,6 +19,9 @@ double computeL1Error(const std::vector<PrimitiveVars>& numerical,
                       double gamma, double x0, double tout,
                       int quadrature_points = 16);
 
+double computeL1ErrorSmooth(const std::vector<PrimitiveVars>& numerical,
+                            double amp, double u_const, double tout);
+
 // Полная вариация плотности
 double computeTV(const std::vector<PrimitiveVars>& solution);
 
