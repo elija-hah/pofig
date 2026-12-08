@@ -172,14 +172,15 @@ void runScheme(const std::string& config_file) {
     // L1 ошибка
     double error = 0.0;
     if (cfg.initial_type == "smooth") {
-        // Для гладкого теста используем аналитическое решение
-        // rho_exact(x, t) = 1 + amp*sin(2*pi*(x - u*t))
         const double PI = 3.14159265358979323846;
         auto sol = scheme->getSolution();
         for (int i = 0; i < cfg.n_cells; ++i) {
-            double x = cfg.x_min + (i + 0.5) * dx;
-            double rho_exact = 1.0 + cfg.rho_amp
-                * std::sin(2.0 * PI * (x - cfg.u_const * cfg.tout));
+            double x_left  = cfg.x_min + i * dx;
+            double x_right = x_left + dx;
+            double phase_left  = 2.0 * PI * (x_left  - cfg.u_const * cfg.tout);
+            double phase_right = 2.0 * PI * (x_right - cfg.u_const * cfg.tout);
+            double avg_sin = (std::cos(phase_left) - std::cos(phase_right)) / (2.0 * PI * dx);
+            double rho_exact = 1.0 + cfg.rho_amp * avg_sin;
             error += std::abs(sol[i].rho - rho_exact);
         }
         error /= cfg.n_cells;

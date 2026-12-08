@@ -62,9 +62,15 @@ SchemeStepResult GodunovKolganRodionovScheme::step(double dt, const IRiemannSolv
             { W = cells_[c]; result.positivity_fixes++; }
         Wt[c] = W;
     }
-    // фиктивные ячейки предиктора — свободный выход
-    Wt[0] = Wt[1] = Wt[2];
-    Wt[n + 2] = Wt[n + 3] = Wt[n + 1];
+    if (boundary_type_ == "periodic") {
+        Wt[0] = Wt[n_cells_];
+        Wt[1] = Wt[n_cells_ + 1];
+        Wt[n + 2] = Wt[2];
+        Wt[n + 3] = Wt[3];
+    } else {
+        Wt[0] = Wt[1] = Wt[2];
+        Wt[n + 2] = Wt[n + 3] = Wt[n + 1];
+    }
 
     // ===== ЭТАП 3: промежуточные значения (15а.16) =====
     for (size_t i = 0; i < cells_.size(); ++i) {
