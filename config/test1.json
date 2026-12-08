@@ -1,7 +1,7 @@
 {
   "name": "test1_sod",
   "solver": "exact",
-  "scheme": "godunov_kolgan_rodionov",
+  "scheme": "godunov",
   "domain": [0.0, 1.0],
   "x0": 0.5,
   "gamma": 1.4,
