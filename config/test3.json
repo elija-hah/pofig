@@ -12,5 +12,7 @@
   "xt_nx": 200,
   "xt_nt": 100,
   "n_cells": 200,
-  "cfl": 0.45
+  "cfl": 0.45,
+  "newton_max_iter": 1000,
+  "newton_tol": 1e-6
 }

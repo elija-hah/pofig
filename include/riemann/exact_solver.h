@@ -12,6 +12,16 @@ struct PUPoint {
 
 class ExactRiemannSolver : public IRiemannSolver {
 public:
+    ExactRiemannSolver() = default;
+
+    // Сеттеры параметров метода Ньютона
+    void setMaxIterations(int max_iter) { max_iterations_ = max_iter; }
+    void setTolerance(double tol) { tolerance_ = tol; }
+
+    // Геттеры (для отладки/отчёта)
+    int getMaxIterations() const { return max_iterations_; }
+    double getTolerance() const { return tolerance_; }
+
     RiemannResult solve(const PrimitiveVars& W_L,
                         const PrimitiveVars& W_R,
                         double gamma) const override;
@@ -26,6 +36,10 @@ public:
                                    int n = 500) const;
 
 private:
+    // Параметры метода Ньютона (значения по умолчанию)
+    int max_iterations_ = 1000;
+    double tolerance_ = 1e-6;
+
     static double fK(double p, double rho_K, double p_K, double gamma);
     static double dfK(double p, double rho_K, double p_K, double gamma);
     static double guessp(const PrimitiveVars& W_L, const PrimitiveVars& W_R, double gamma, std::string& branch);

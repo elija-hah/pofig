@@ -33,6 +33,9 @@ struct SchemeConfig {
     double u_const;
     double p_const;
     std::string boundary;
+    int newton_max_iter;
+    double newton_tol;
+    
 };
 
 SchemeConfig readSchemeConfig(const std::string& filename) {
@@ -83,6 +86,9 @@ SchemeConfig readSchemeConfig(const std::string& filename) {
         cfg.p_const = 0.0;
         cfg.boundary = "free_exit";
     }
+
+    cfg.newton_max_iter = config.value("newton_max_iter", 1000);
+    cfg.newton_tol      = config.value("newton_tol", 1e-6);
     return cfg;
 }
 
@@ -122,7 +128,10 @@ void runScheme(const std::string& config_file) {
     double dx = (cfg.x_max - cfg.x_min) / cfg.n_cells;
 
     auto scheme = createScheme(cfg.scheme);
+    
     ExactRiemannSolver riemann_solver;
+    riemann_solver.setMaxIterations(cfg.newton_max_iter);
+    riemann_solver.setTolerance(cfg.newton_tol);
 
     scheme->initialize(cfg.n_cells, cfg.gamma, cfg.x_min, cfg.x_max);
     scheme->setBoundaryType(cfg.boundary);

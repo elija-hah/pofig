@@ -140,7 +140,6 @@ RiemannResult ExactRiemannSolver::solve(const PrimitiveVars& W_L, const Primitiv
     res.initial_guess_p = guessp(W_L, W_R, gamma, res.guessp_branch);
     double p_star_new = res.initial_guess_p;
     double p_star_old = 0.0;
-    double tol = 1e-6;
 
     // 3. Метод Ньютона с защитой
     while (true) {
@@ -162,12 +161,12 @@ RiemannResult ExactRiemannSolver::solve(const PrimitiveVars& W_L, const Primitiv
         }
 
         // Критерий остановки: относительное изменение < 1e-6
-        if (2.0 * std::abs(p_star_new - p_star_old) / (p_star_new + p_star_old) < tol) {
+        if (2.0 * std::abs(p_star_new - p_star_old) / (p_star_new + p_star_old) < tolerance_) {
             break;
         }
 
-        if (res.iterations > 1000) {
-            throw std::runtime_error("Метод Ньютона не сошелся за 1000 итераций");
+        if (res.iterations > max_iterations_) {
+            throw std::runtime_error("Метод Ньютона не сошёлся за " + std::to_string(max_iterations_) + " итераций");
         }
     }
 
