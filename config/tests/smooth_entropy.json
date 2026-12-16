@@ -1,0 +1,12 @@
+{
+  "name": "smooth_entropy",
+  "description": "Энтропийная волна (гладкий тест для проверки порядка точности)",
+  "domain": [0.0, 1.0],
+  "gamma": 1.4,
+  "initial_type": "smooth",
+  "boundary": "periodic",
+  "rho_amp": 0.2,
+  "u_const": 1.0,
+  "p_const": 1.0,
+  "tout": 1.0
+}

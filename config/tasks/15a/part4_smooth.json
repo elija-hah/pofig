@@ -1,0 +1,18 @@
+{
+  "task": "part4_smooth",
+  "description": "4.2: порядок точности на гладком решении (энтропийная волна)",
+  "output_mode": "flat_csv",
+  "output_dir": "output/15a/part4_smooth",
+  "metrics_csv": "metrics.csv",
+  "tests": ["smooth_entropy"],
+  "schemes": ["godunov", "godunov_kolgan", "godunov_kolgan_rodionov"],
+  "N": [25, 50, 100, 200, 400, 800, 1600],
+  "cfl_by_scheme": {
+    "godunov": [0.3, 0.5, 0.9],
+    "godunov_kolgan": [0.3, 0.5],
+    "godunov_kolgan_rodionov": [0.3, 0.5, 0.9]
+  },
+  "save_solutions": "N=400",
+  "save_exact": false,
+  "exact_quadrature": 16
+}

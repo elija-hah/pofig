@@ -42,12 +42,12 @@ set(SCHEME_SOURCES
     src/scheme/metrics.cpp
 )
 
-# Создаем статическую библиотеку ядра
+# --- Создаём статическую библиотеку ядра (prac15 + схемы) ---
 add_library(gas_core STATIC ${CORE_SOURCES} ${SCHEME_SOURCES})
 target_include_directories(gas_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(gas_core PUBLIC nlohmann_json::nlohmann_json)
 
-# Флаги компиляции
+# --- Флаги компиляции ---
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(gas_core PRIVATE -Wall -Wextra -Wpedantic)
     if(CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -56,6 +56,8 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(gas_core PRIVATE -O3 -DNDEBUG)
     endif()
 endif()
+
+# === prac15 (не трогаем) ===
 
 # --- Исполняемый файл для тестов Торо (точное решение) ---
 add_executable(run_toro tests/run_toro.cpp)
@@ -71,6 +73,21 @@ gtest_discover_tests(run_toro)
 add_executable(main apps/main.cpp)
 target_link_libraries(main PRIVATE gas_core nlohmann_json::nlohmann_json)
 
-# --- Исполняемый файл для разностных схем ---
+# === 15а: слой runner ===
+
+add_library(gas_runner STATIC
+    src/runner/scheme_runner.cpp
+    src/runner/task_runner.cpp
+)
+target_include_directories(gas_runner PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(gas_runner PUBLIC gas_core nlohmann_json::nlohmann_json)
+
+# --- Одна команда на серию расчётов (задания 15а) ---
+add_executable(run_task apps/run_task.cpp)
+target_link_libraries(run_task PRIVATE gas_runner)
+
+# --- Отладка одного прогона (тонкая обёртка над runOne) ---
+# ВНИМАНИЕ: этот блок был раньше (со ссылкой на gas_core) — его НУЖНО УДАЛИТЬ,
+# а ниже оставить только один add_executable(run_schemes ...).
 add_executable(run_schemes apps/run_schemes.cpp)
-target_link_libraries(run_schemes PRIVATE gas_core nlohmann_json::nlohmann_json)
+target_link_libraries(run_schemes PRIVATE gas_runner nlohmann_json::nlohmann_json)

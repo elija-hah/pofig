@@ -1,0 +1,18 @@
+{
+  "task": "part4_toro",
+  "description": "4.1: порядок точности на разрывных решениях (тесты Торо)",
+  "output_mode": "flat_csv",
+  "output_dir": "output/15a/part4_toro",
+  "metrics_csv": "metrics.csv",
+  "tests": ["toro1", "toro2", "toro3", "toro4", "toro5"],
+  "schemes": ["godunov", "godunov_kolgan", "godunov_kolgan_rodionov"],
+  "N": [100, 200, 400, 800, 1600],
+  "cfl_by_scheme": {
+    "godunov": [0.45, 0.9],
+    "godunov_kolgan": [0.3, 0.45],
+    "godunov_kolgan_rodionov": [0.45, 0.9]
+  },
+  "save_solutions": "N=800",
+  "save_exact": false,
+  "exact_quadrature": 16
+}

@@ -41,26 +41,36 @@ TestConfig readConfig(const std::string& filename) {
     file >> config;
 
     TestConfig cfg;
-    cfg.name      = config["name"];
-    cfg.solver    = config["solver"];
-    cfg.x_min     = config["domain"][0];
-    cfg.x_max     = config["domain"][1];
-    cfg.x0        = config["x0"];
-    cfg.gamma     = config["gamma"];
-    cfg.tout      = config["tout"];
-    cfg.n_samples = config["n_samples"];
+    cfg.name   = config.value("name", "unknown");
+    cfg.solver = config.value("solver", "exact");   // НОВОЕ: дефолт "exact"
+    cfg.x_min  = config["domain"][0];
+    cfg.x_max  = config["domain"][1];
+    cfg.x0     = config.value("x0", 0.5);
+    cfg.gamma  = config.value("gamma", 1.4);
+    cfg.tout   = config["tout"];
+
+    // НОВОЕ: поля prac15 теперь опциональны (в новых тестах их нет)
+    cfg.n_samples = config.value("n_samples", 1000);
     cfg.xt_nx     = config.value("xt_nx", 200);
     cfg.xt_nt     = config.value("xt_nt", 100);
 
+    // НОВОЕ: поддержка поля initial_type (для гладких тестов — заглушка,
+    // main.cpp работает только с задачей Римана, как и раньше)
+    std::string initial_type = config.value("initial_type", "riemann");
+    if (initial_type != "riemann") {
+        std::cerr << "  Предупреждение: main.cpp поддерживает только initial_type=\"riemann\". "
+                  << "Для гладких тестов используйте run_task.\n";
+    }
+
     cfg.W_L = {
-        config["W_L"]["rho"],
-        config["W_L"]["u"],
-        config["W_L"]["p"]
+        config.value("W_L", json{{"rho",1.0},{"u",0.0},{"p",1.0}})["rho"].get<double>(),
+        config.value("W_L", json{{"rho",1.0},{"u",0.0},{"p",1.0}})["u"].get<double>(),
+        config.value("W_L", json{{"rho",1.0},{"u",0.0},{"p",1.0}})["p"].get<double>()
     };
     cfg.W_R = {
-        config["W_R"]["rho"],
-        config["W_R"]["u"],
-        config["W_R"]["p"]
+        config.value("W_R", json{{"rho",0.125},{"u",0.0},{"p",0.1}})["rho"].get<double>(),
+        config.value("W_R", json{{"rho",0.125},{"u",0.0},{"p",0.1}})["u"].get<double>(),
+        config.value("W_R", json{{"rho",0.125},{"u",0.0},{"p",0.1}})["p"].get<double>()
     };
 
     cfg.newton_max_iter = config.value("newton_max_iter", 1000);
@@ -168,8 +178,8 @@ void generatePUData(const std::string& dir,
                     const ExactRiemannSolver& solver) {
     auto curve = solver.computePU(cfg.W_L, cfg.W_R, cfg.gamma, res);
 
-    std::string curves_file = dir + cfg.name + "_curves.csv";  // было _pu_curves.csv
-    std::string points_file = dir + cfg.name + "_points.csv";  // было _pu_points.csv
+    std::string curves_file = dir + "curves.csv";
+    std::string points_file = dir + "points.csv";
     {
         std::ofstream f(curves_file);
         if (!f.is_open()) throw std::runtime_error("Не удалось создать " + curves_file);
@@ -201,9 +211,16 @@ void processTest(const std::string& config_file) {
 
     TestConfig cfg = readConfig(config_file);
 
+    std::ifstream file(config_file);
+    json config;
+    file >> config;
+    // НОВОЕ: дефолт output_dir для новых конфигов (без поля output_dir)
+    std::string output_dir = config.value("output_dir", "output/data/distributions/" + cfg.name + "/");
+
+    std::filesystem::create_directories(output_dir);
+
     auto solver = createSolver(cfg.solver);
 
-    // === НОВОЕ: настраиваем параметры Ньютона, если решатель точный ===
     if (auto* exact = dynamic_cast<ExactRiemannSolver*>(solver.get())) {
         exact->setMaxIterations(cfg.newton_max_iter);
         exact->setTolerance(cfg.newton_tol);
@@ -236,34 +253,22 @@ void processTest(const std::string& config_file) {
         solutions[i] = sampleSolution(S, cfg.W_L, cfg.W_R, res, cfg.gamma);
     }
 
-    // базовая папка для этого теста ===
-    // === ИЗМЕНЁННЫЕ ПУТИ ===
-    std::string exact_root = "output/exact/data/";
-    std::string dist_dir = exact_root + "distributions/";
-    std::string xt_dir = exact_root + "xt/";
-    std::string pu_dir = exact_root + "pu/";
-    
-    std::filesystem::create_directories(dist_dir);
-    std::filesystem::create_directories(xt_dir);
-    std::filesystem::create_directories(pu_dir);
-
     // 1. x-t данные
-    std::string xt_file = xt_dir + cfg.name + ".csv";
+    std::string xt_file = output_dir + "/xt.csv";
     generateXTData(xt_file, cfg, res);
 
     // 2. Распределения
-    std::string csv_file = dist_dir + cfg.name + ".csv";
+    std::string csv_file = output_dir + "/distribution.csv";
     writeCSV(csv_file, x_vals, solutions, cfg.gamma);
     std::cout << "  Записан: " << csv_file << "\n";
 
-    std::string waves_file = dist_dir + cfg.name + "_waves.csv";
+    std::string waves_file = output_dir + "/waves.csv";
     writeWavesCSV(waves_file, res, cfg.x0, cfg.tout);
     std::cout << "  Записан: " << waves_file << "\n";
 
     // 3. p-u данные — только для точного решателя
-    // === ИЗМЕНЕНО: передаём тот же настроенный solver, а не создаём новый ===
     if (auto* exact = dynamic_cast<ExactRiemannSolver*>(solver.get())) {
-        generatePUData(pu_dir, cfg, res, *exact);
+        generatePUData(output_dir + "/", cfg, res, *exact);
     }
 }
 
@@ -273,8 +278,9 @@ int main(int argc, char* argv[]) {
             processTest(argv[1]);
         } else {
             std::cout << "Запуск всех тестов Торо...\n\n";
+            // НОВОЕ: пути к новым конфигам в config/tests/
             for (int i = 1; i <= 5; ++i) {
-                std::string config_file = "config/test" + std::to_string(i) + ".json";
+                std::string config_file = "config/tests/toro" + std::to_string(i) + ".json";
                 processTest(config_file);
             }
         }

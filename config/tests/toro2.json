@@ -1,18 +1,14 @@
 {
-  "name": "test2_two_rarefactions",
-  "solver": "exact",
-  "scheme": "godunov",
+  "name": "toro2",
+  "description": "Две волны разрежения",
   "domain": [0.0, 1.0],
   "x0": 0.5,
   "gamma": 1.4,
+  "initial_type": "riemann",
+  "boundary": "free_exit",
   "W_L": {"rho": 1.0, "u": -2.0, "p": 0.4},
   "W_R": {"rho": 1.0, "u": 2.0, "p": 0.4},
   "tout": 0.15,
-  "n_samples": 1000,
-  "xt_nx": 200,
-  "xt_nt": 100,
-  "n_cells": 200,
-  "cfl": 0.45,
   "newton_max_iter": 1000,
   "newton_tol": 1e-6
 }

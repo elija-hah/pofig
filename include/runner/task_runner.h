@@ -1,0 +1,24 @@
+#pragma once
+#include <string>
+#include <vector>
+#include <map>
+#include <nlohmann/json.hpp>
+
+struct TaskConfig {
+    std::string task;
+    std::string output_dir;
+    std::string metrics_csv = "metrics.csv";
+    std::string output_mode = "flat_csv";   // "per_test" | "flat_csv"
+    std::vector<std::string> tests, schemes;
+    std::vector<int> N;
+    std::vector<double> CFL;
+    std::map<std::string, std::vector<double>> cfl_by_scheme;
+    std::string save_solutions = "none";    // "none" | "all" | "on_crash"
+    bool save_exact = false;                // per_test: писать exact.csv в папку теста
+    int  exact_quadrature = 16;
+    struct Run { std::string test, scheme; int N; double CFL; int snapshot_every; };
+    std::vector<Run> runs;
+};
+
+TaskConfig readTaskConfig(const std::string& file);
+int runTask(const TaskConfig& task, const std::string& config_root);

@@ -1,0 +1,152 @@
+{
+  "task": "part3_plots",
+  "description": "\u0420\u0435\u0448\u0435\u043d\u0438\u044f \u043f\u0440\u0438 CFL_max \u0438 CFL_next \u0434\u043b\u044f \u0433\u0440\u0430\u0444\u0438\u043a\u043e\u0432 3.2",
+  "output_mode": "flat_csv",
+  "output_dir": "output/15a/part3",
+  "metrics_csv": "metrics_plots.csv",
+  "runs": [
+    {
+      "test": "toro1",
+      "scheme": "godunov",
+      "N": 400,
+      "CFL": 1.0,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro1",
+      "scheme": "godunov",
+      "N": 400,
+      "CFL": 1.1,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro2",
+      "scheme": "godunov",
+      "N": 400,
+      "CFL": 1.1,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro3",
+      "scheme": "godunov",
+      "N": 400,
+      "CFL": 1.1,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro4",
+      "scheme": "godunov",
+      "N": 400,
+      "CFL": 1.1,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro1",
+      "scheme": "godunov_kolgan",
+      "N": 400,
+      "CFL": 0.4,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro1",
+      "scheme": "godunov_kolgan",
+      "N": 400,
+      "CFL": 0.5,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro2",
+      "scheme": "godunov_kolgan",
+      "N": 400,
+      "CFL": 0.75,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro2",
+      "scheme": "godunov_kolgan",
+      "N": 400,
+      "CFL": 0.8,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro3",
+      "scheme": "godunov_kolgan",
+      "N": 400,
+      "CFL": 0.55,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro3",
+      "scheme": "godunov_kolgan",
+      "N": 400,
+      "CFL": 0.6,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro4",
+      "scheme": "godunov_kolgan",
+      "N": 400,
+      "CFL": 0.55,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro4",
+      "scheme": "godunov_kolgan",
+      "N": 400,
+      "CFL": 0.6,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro1",
+      "scheme": "godunov_kolgan_rodionov",
+      "N": 400,
+      "CFL": 1.0,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro1",
+      "scheme": "godunov_kolgan_rodionov",
+      "N": 400,
+      "CFL": 1.1,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro2",
+      "scheme": "godunov_kolgan_rodionov",
+      "N": 400,
+      "CFL": 1.1,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro3",
+      "scheme": "godunov_kolgan_rodionov",
+      "N": 400,
+      "CFL": 1.0,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro3",
+      "scheme": "godunov_kolgan_rodionov",
+      "N": 400,
+      "CFL": 1.1,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro4",
+      "scheme": "godunov_kolgan_rodionov",
+      "N": 400,
+      "CFL": 1.0,
+      "snapshot_every": 0
+    },
+    {
+      "test": "toro4",
+      "scheme": "godunov_kolgan_rodionov",
+      "N": 400,
+      "CFL": 1.1,
+      "snapshot_every": 0
+    }
+  ],
+  "save_solutions": "all",
+  "save_exact": true,
+  "exact_quadrature": 16
+}

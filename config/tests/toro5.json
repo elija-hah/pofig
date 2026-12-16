@@ -1,18 +1,14 @@
 {
-  "name": "test5_shock_collision",
-  "solver": "exact",
-  "scheme": "godunov_kolgan_rodionov",
+  "name": "toro5",
+  "description": "Столкновение двух сильных ударных волн",
   "domain": [0.0, 1.0],
   "x0": 0.5,
   "gamma": 1.4,
+  "initial_type": "riemann",
+  "boundary": "free_exit",
   "W_L": {"rho": 5.99924, "u": 19.5975, "p": 460.894},
   "W_R": {"rho": 5.99242, "u": -6.19633, "p": 46.0950},
   "tout": 0.035,
-  "n_samples": 1000,
-  "xt_nx": 200,
-  "xt_nt": 100,
-  "n_cells": 200,
-  "cfl": 0.45,
   "newton_max_iter": 1000,
   "newton_tol": 1e-6
 }

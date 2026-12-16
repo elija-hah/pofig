@@ -1,0 +1,13 @@
+{
+  "task": "part2",
+  "description": "Сравнение трёх схем с точным решением (N=200, CFL=0.45)",
+  "output_mode": "per_test",
+  "output_dir": "output/15a/part2",
+  "tests": ["toro1", "toro2", "toro3", "toro4", "toro5"],
+  "schemes": ["godunov", "godunov_kolgan", "godunov_kolgan_rodionov"],
+  "N": [200],
+  "CFL": [0.45],
+  "save_solutions": "all",
+  "save_exact": true,
+  "exact_quadrature": 16
+}
