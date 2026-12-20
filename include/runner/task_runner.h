@@ -16,8 +16,12 @@ struct TaskConfig {
     std::string save_solutions = "none";    // "none" | "all" | "on_crash"
     bool save_exact = false;                // per_test: писать exact.csv в папку теста
     int  exact_quadrature = 16;
+    std::string recon_vars = "characteristic";
+    std::string riemann_solver = "exact";
     struct Run { std::string test, scheme; int N; double CFL; int snapshot_every; };
     std::vector<Run> runs;
+
+
 };
 
 TaskConfig readTaskConfig(const std::string& file);

@@ -8,9 +8,8 @@
 #include "core/variables.h"
 
 // Конфиг ОДНОГО прогона: физика + параметры схемы.
-// Не содержит путей к файлам и списка метрик — это уровень выше (task_runner).
 struct RunConfig {
-    std::string scheme_name;          // "godunov" | "godunov_kolgan" | "godunov_kolgan_rodionov"
+    std::string scheme_name;          // "godunov" | "godunov_kolgan" | "godunov_kolgan_rodionov" | "eno3"
     std::string initial_type;         // "riemann" | "smooth"
     double x_min = 0.0;
     double x_max = 1.0;
@@ -29,6 +28,10 @@ struct RunConfig {
     double newton_tol = 1e-6;
     int    snapshot_every = 0;            // 0 = не писать эволюцию
     int    exact_quadrature = 16;         // точек квадратуры для усреднения точного решения
+
+    // НОВОЕ для ENO-3:
+    std::string riemann_solver = "exact";      // "exact" | "hllc"
+    std::string recon_vars = "characteristic"; // "characteristic" | "conservative" | "primitive"
 };
 
 // Результат ОДНОГО прогона. Ничего не знает о файлах.
@@ -36,6 +39,7 @@ struct RunResult {
     bool   crashed = false;
     double crash_time = 0.0;
     int    crash_step = 0;
+    std::string error;                  // НОВОЕ: текст ошибки (пусто если нет)
 
     double l1 = std::nan("");
     double tv_plus = std::nan("");
@@ -47,6 +51,12 @@ struct RunResult {
     int flux_calls = 0;
     int steps = 0;
     double time_s = 0.0;
+
+    // НОВОЕ для ENO-3:
+    double recon_time = 0.0;
+    double riemann_time = 0.0;
+    std::vector<int> tmpl_left;         // номер шаблона ENO-3 на каждой грани (левое состояние)
+    std::vector<int> tmpl_right;        // номер шаблона ENO-3 на каждой грани (правое состояние)
 
     // Финальное численное решение (примитивные переменные, по ячейкам)
     std::vector<PrimitiveVars> solution;
@@ -70,5 +80,4 @@ struct RunResult {
 };
 
 // Единственная точка входа: прогнать схему по конфигу и вернуть результат.
-// Точное решение считается внутри (через ExactRiemannSolver или аналитически для гладкого теста).
 RunResult runOne(const RunConfig& cfg);

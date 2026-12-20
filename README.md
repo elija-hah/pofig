@@ -52,3 +52,26 @@ python3 scripts/15a/part4/run_smooth.py        # 4.2: 63 прогона
 python3 scripts/15a/part4/compute_order.py     # p_N из metrics.csv
 python3 scripts/15a/part4/plot_order.py        # графики ε_N(N) и p_N(N)
 python3 scripts/15a/part4/check_smooth.py      # постоянство u,p (4.2.1)
+
+## Задание ENO-3
+
+### Полный цикл: расчёты (5 конфигов) + все графики + контроль цифр
+python3 scripts/eno/run_all.py
+
+### По отдельности
+python3 scripts/eno/plot_all.py    # только графики (по уже готовым данным)
+
+### Часть 1: порядок на гладком тесте (N=20/40/80/160, CFL=0.4)
+./build/run_task config/tasks/eno/part1_smooth.json
+
+### Часть 2: пять тестов Торо, характеристическая реконструкция (N=50..800, CFL=0.4)
+./build/run_task config/tasks/eno/part2_toro.json
+
+### Часть 2b: консервативная реконструкция (toro3/4, сравнение с char)
+./build/run_task config/tasks/eno/part2_toro_cons.json
+
+### Часть 3: сравнение ENO-3 и ГКР на sod (toro1, N=200, CFL=0.4)
+./build/run_task config/tasks/eno/part3_sod.json
+
+### Часть 3b: стоимость шага и диаграмма «погрешность–время» (smooth + toro1, N=50..800)
+./build/run_task config/tasks/eno/part3_time.json

@@ -1,0 +1,14 @@
+{
+  "name": "toro2_lec",
+  "description": "Toro test 2 (lecture §22.9)",
+  "domain": [0.0, 1.0],
+  "x0": 0.5,
+  "gamma": 1.4,
+  "initial_type": "riemann",
+  "boundary": "free_exit",
+  "W_L": {"rho": 1.0, "u": -2.0, "p": 0.4},
+  "W_R": {"rho": 1.0, "u": 2.0, "p": 0.4},
+  "tout": 0.15,
+  "newton_max_iter": 1000,
+  "newton_tol": 1e-6
+}

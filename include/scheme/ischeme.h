@@ -30,4 +30,6 @@ public:
     virtual int getTotalPositivityFixes() const = 0;
     virtual int getTotalRiemannCalls() const = 0;
     virtual int getTotalFluxCalls() const = 0;
+    virtual double getReconTime()   const { return 0.0; }
+    virtual double getRiemannTime() const { return 0.0; }
 };

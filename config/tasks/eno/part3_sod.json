@@ -1,0 +1,14 @@
+{
+  "task": "eno_sod",
+  "output_mode": "flat_csv",
+  "output_dir": "output/eno/part3_sod",
+  "metrics_csv": "metrics.csv",
+  "tests": ["toro1"],
+  "schemes": ["eno3", "godunov_kolgan_rodionov"],
+  "riemann_solver": "hllc",
+  "recon_vars": "characteristic",
+  "N": [200],
+  "CFL": [0.4],
+  "save_solutions": "all",
+  "save_exact": true
+}

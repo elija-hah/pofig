@@ -30,6 +30,7 @@ set(CORE_SOURCES
     src/riemann/wave_sampling.cpp
     src/riemann/flux.cpp
     src/riemann/solver_factory.cpp
+    src/riemann/hllc_solver.cpp
 )
 
 # --- Исходные файлы схем (разностные схемы) ---
@@ -40,6 +41,9 @@ set(SCHEME_SOURCES
     src/scheme/scheme_factory.cpp
     src/scheme/reconstruction.cpp
     src/scheme/metrics.cpp
+    src/scheme/characteristics.cpp
+    src/scheme/reconstruction_eno3.cpp
+    src/scheme/eno3_scheme.cpp
 )
 
 # --- Создаём статическую библиотеку ядра (prac15 + схемы) ---

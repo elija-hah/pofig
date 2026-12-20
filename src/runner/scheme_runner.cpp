@@ -4,6 +4,8 @@
 #include "scheme/time_step.h"
 #include "scheme/metrics.h"
 #include "riemann/exact_solver.h"
+#include "scheme/eno3_scheme.h"
+#include "riemann/hllc_solver.h"
 
 #include <algorithm>
 #include <chrono>
@@ -54,57 +56,79 @@ RunResult runOne(const RunConfig& cfg) {
     RunResult out;
     const double dx = (cfg.x_max - cfg.x_min) / cfg.n_cells;
 
-    // Создаём схему и точный решатель
     auto scheme = createScheme(cfg.scheme_name);
-    ExactRiemannSolver riemann_solver;
-    riemann_solver.setMaxIterations(cfg.newton_max_iter);
-    riemann_solver.setTolerance(cfg.newton_tol);
+    if (cfg.scheme_name == "eno3") {
+        if (auto* e = dynamic_cast<ENO3Scheme*>(scheme.get()))
+            e->setReconVars(parse_recon_vars(cfg.recon_vars));
+    }
 
-    // Инициализация схемы
+    // Решатель Римана: точный (для ГК/ГКР/Годунова) или HLLC (для ENO-3)
+    std::unique_ptr<IRiemannSolver> rsolver;
+    if (cfg.riemann_solver == "hllc") {
+        rsolver = std::make_unique<HLLCSolver>();
+    } else {
+        auto ex = std::make_unique<ExactRiemannSolver>();
+        ex->setMaxIterations(cfg.newton_max_iter);
+        ex->setTolerance(cfg.newton_tol);
+        rsolver = std::move(ex);
+    }
+    // Точный решатель нужен и для метрик (усреднённое точное решение),
+    // даже если сама схема считает поток через HLLC.
+    ExactRiemannSolver exact_for_metrics;
+    exact_for_metrics.setMaxIterations(cfg.newton_max_iter);
+    exact_for_metrics.setTolerance(cfg.newton_tol);
+
     scheme->initialize(cfg.n_cells, cfg.gamma, cfg.x_min, cfg.x_max);
-    scheme->setBoundaryType(cfg.boundary);   // ВАЖНО: без этого периодика не работает
+    scheme->setBoundaryType(cfg.boundary);
     scheme->setInitialData(generateInitialData(cfg));
 
-    // Цикл по времени
     double t = 0.0;
     int step = 0;
     const auto t_start = std::chrono::high_resolution_clock::now();
 
-    while (t < cfg.tout) {
-        // Шаг по времени по условию Куранта
-        double dt = computeTimeStep(scheme->getSolution(), cfg.gamma, cfg.cfl, dx);
-        if (t + dt > cfg.tout) {
-            dt = cfg.tout - t;   // последний шаг укорачивается
-        }
-
-        scheme->step(dt, riemann_solver);
-        t += dt;
-        ++step;
-
-        // Проверка положительности
-        if (!checkPositivity(scheme->getSolution())) {
-            out.crashed = true;
-            out.crash_time = t;
-            out.crash_step = step;
-            break;
-        }
-
-        // Снапшот для части 6 (эволюция TV и амплитуды)
-        if (cfg.snapshot_every > 0 && step % cfg.snapshot_every == 0) {
-            auto sol = scheme->getSolution();
-            RunResult::Snapshot s;
-            s.step = step;
-            s.t = t;
-            s.tv = computeTV(sol);
-            s.rho_max = sol[0].rho;
-            s.rho_min = sol[0].rho;
-            for (const auto& w : sol) {
-                s.rho_max = std::max(s.rho_max, w.rho);
-                s.rho_min = std::min(s.rho_min, w.rho);
+    try {
+        while (t < cfg.tout) {
+            double dt = computeTimeStep(scheme->getSolution(), cfg.gamma, cfg.cfl, dx);
+            if (!(dt > 0.0) || !std::isfinite(dt)) {
+                out.crashed = true;
+                out.crash_time = t; out.crash_step = step;
+                out.error = "bad_dt";
+                std::cerr << "\n[bad_dt] step=" << step << " t=" << t
+                        << " dt=" << dt << "\n";
+                break;
             }
-            s.fixes_total = scheme->getTotalPositivityFixes();
-            out.evolution.push_back(s);
+            if (t + dt > cfg.tout) dt = cfg.tout - t;
+            if (dt <= 0.0) break;
+
+            scheme->step(dt, *rsolver);
+            t += dt; ++step;
+
+            if (step > 200000) {  // страховка от зацикливания
+                out.crashed = true; out.error = "max_steps"; out.crash_step = step; break;
+            }
+
+            if (!checkPositivity(scheme->getSolution())) {
+                out.crashed = true; out.crash_time = t; out.crash_step = step;
+                out.error = "positivity_violation"; break;
+            }
+            if (cfg.snapshot_every > 0 && step % cfg.snapshot_every == 0) {
+                auto sol = scheme->getSolution();
+                RunResult::Snapshot s;
+                s.step = step; s.t = t; s.tv = computeTV(sol);
+                s.rho_max = s.rho_min = sol[0].rho;
+                for (const auto& w : sol) {
+                    s.rho_max = std::max(s.rho_max, w.rho);
+                    s.rho_min = std::min(s.rho_min, w.rho);
+                }
+                s.fixes_total = scheme->getTotalPositivityFixes();
+                out.evolution.push_back(s);
+            }
         }
+    } catch (const std::exception& e) {
+        out.crashed = true;
+        out.crash_time = t;
+        out.crash_step = step;
+        out.error = std::string("step: ") + e.what();
     }
 
     const auto t_end = std::chrono::high_resolution_clock::now();
@@ -113,30 +137,32 @@ RunResult runOne(const RunConfig& cfg) {
     out.positivity_fixes = scheme->getTotalPositivityFixes();
     out.riemann_calls = scheme->getTotalRiemannCalls();
     out.flux_calls    = scheme->getTotalFluxCalls();
+    out.recon_time    = scheme->getReconTime();
+    out.riemann_time  = scheme->getRiemannTime();
     out.solution      = scheme->getSolution();
+    if (auto* e = dynamic_cast<ENO3Scheme*>(scheme.get())) {
+        out.tmpl_left  = e->getTemplatesLeft();
+        out.tmpl_right = e->getTemplatesRight();
+    }
 
-    // Вычисление метрик (только если расчёт не разрушился)
-    if (!out.crashed) {
-        // Точное решение, усреднённое по ячейкам (квадратура)
+    if (out.crashed) return out;
+
+    try {
         if (cfg.initial_type == "smooth") {
             out.exact_averaged = computeExactAveragedSmooth(
-                cfg.n_cells, dx, cfg.x_min,
-                cfg.rho_amp, cfg.u_const, cfg.tout);
+                cfg.n_cells, dx, cfg.x_min, cfg.rho_amp, cfg.u_const, cfg.tout);
         } else {
             out.exact_averaged = computeExactAveraged(
-                riemann_solver, cfg.W_L, cfg.W_R, cfg.gamma, cfg.x0, cfg.tout,
+                exact_for_metrics, cfg.W_L, cfg.W_R, cfg.gamma, cfg.x0, cfg.tout,
                 cfg.x_min, cfg.n_cells, dx, cfg.exact_quadrature);
         }
-
-        // L1-ошибка по плотности (сравнение с усреднённым точным решением)
-        out.l1 = computeL1FromAveraged(out.solution, out.exact_averaged);
-
-        // Полная вариация и TV+
+        out.l1       = computeL1FromAveraged(out.solution, out.exact_averaged);
         out.tv_num   = computeTV(out.solution);
         out.tv_exact = computeTVFromAveraged(out.exact_averaged);
         out.tv_plus  = out.tv_num - out.tv_exact;
+    } catch (const std::exception& e) {
+        out.error = std::string("metrics: ") + e.what();
     }
-
     return out;
 }
 

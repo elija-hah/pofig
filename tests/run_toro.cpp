@@ -4,7 +4,12 @@
 #include <algorithm>
 #include <string>
 
+#include "scheme/reconstruction_eno3.h"
+#include "scheme/eno3_scheme.h"
+#include "scheme/time_step.h"
 #include "riemann/exact_solver.h"
+#include "scheme/characteristics.h"   // ← НОВОЕ: для Теста 6
+#include "core/variables.h"           // ← для toConservative
 
 // Структура для хранения данных теста и эталонных значений
 struct ToroTestCase {
@@ -46,9 +51,9 @@ const ToroTestCase toro_tests[] = {
 };
 
 // Вспомогательная функция для проверки с относительной погрешностью
-void checkRelative(double actual, double expected, double rel_tol, const std::string& var_name, const std::string& test_name) {
+void checkRelative(double actual, double expected, double rel_tol, 
+                   const std::string& var_name, const std::string& test_name) {
     double abs_error = std::abs(actual - expected);
-    // Допуск: 0.01% от ожидаемого значения, но не менее 1e-6 (защита от деления на ноль или очень малых чисел)
     double allowed_error = rel_tol * std::max(1.0, std::abs(expected)); 
     
     EXPECT_LE(abs_error, allowed_error) 
@@ -58,10 +63,11 @@ void checkRelative(double actual, double expected, double rel_tol, const std::st
         << "  Error:    " << abs_error << " (allowed: " << allowed_error << ")";
 }
 
+// ===== Тест 1-5: точный решатель на тестах Торо =====
 TEST(ToroTests, AllFiveTests) {
     ExactRiemannSolver solver;
     double gamma = 1.4;
-    double rel_tol = 1e-4; // 0.01% относительная погрешность
+    double rel_tol = 1e-4;
 
     std::cout << "\n================ ТАБЛИЦА РЕЗУЛЬТАТОВ ДЛЯ ОТЧЁТА ================\n";
 
@@ -71,19 +77,15 @@ TEST(ToroTests, AllFiveTests) {
         PrimitiveVars W_L{tc.rho_L, tc.u_L, tc.p_L};
         PrimitiveVars W_R{tc.rho_R, tc.u_R, tc.p_R};
 
-        // Вызов решателя
         RiemannResult res = solver.solve(W_L, W_R, gamma);
 
-        // 1. Проверка на вакуум (в этих 5 тестах его быть не должно)
         ASSERT_FALSE(res.vacuum) << "Unexpected vacuum detected in " << tc.name;
 
-        // 2. Проверка численных значений с относительной погрешностью
         checkRelative(res.p_star, tc.expected_p_star, rel_tol, "p_star", tc.name);
         checkRelative(res.u_star, tc.expected_u_star, rel_tol, "u_star", tc.name);
         checkRelative(res.rho_star_L, tc.expected_rho_star_L, rel_tol, "rho_star_L", tc.name);
         checkRelative(res.rho_star_R, tc.expected_rho_star_R, rel_tol, "rho_star_R", tc.name);
 
-        // 3. Вывод данных для таблицы в отчёт (п. 1.3)
         auto rel_err = [](double a, double e) { 
             return e != 0.0 ? std::abs(a - e) / std::abs(e) * 100.0 : std::abs(a) * 100.0; 
         };
