@@ -41,34 +41,6 @@ void ENO3Scheme::applyBoundary() {
     }
 }
 
-static PrimitiveVars limit_positive(const PrimitiveVars& Wrec,
-                                    const PrimitiveVars& Wavg, double gamma) {
-    if (!(Wavg.rho > 0 && Wavg.p > 0 && std::isfinite(Wavg.p))) return Wavg;
-    if (!(std::isfinite(Wrec.rho) && std::isfinite(Wrec.u) && std::isfinite(Wrec.p)))
-        return Wavg;
-    ConservativeVars Ur = toConservative(Wrec, gamma);
-    ConservativeVars Ua = toConservative(Wavg, gamma);
-    const double rho_min = std::max(EPS_RHO, 1e-8 * Ua.rho);
-    const double p_min   = std::max(EPS_P,   1e-8 * Wavg.p);
-    auto p_of = [&](double t) {
-        ConservativeVars U{Ua.rho+t*(Ur.rho-Ua.rho), Ua.rho_u+t*(Ur.rho_u-Ua.rho_u),
-                           Ua.E+t*(Ur.E-Ua.E)};
-        return toPrimitive(U, gamma).p;
-    };
-    double th = 1.0;
-    if (Ur.rho < rho_min)
-        th = std::min(th, (Ua.rho-rho_min)/std::max(1e-300, Ua.rho-Ur.rho));
-    if (p_of(th) < p_min) {
-        double lo=0.0, hi=th;
-        for (int it=0; it<16; ++it){ double mid=0.5*(lo+hi); (p_of(mid)>=p_min)?lo=mid:hi=mid; }
-        th = lo;
-    }
-    ConservativeVars U{Ua.rho+th*(Ur.rho-Ua.rho), Ua.rho_u+th*(Ur.rho_u-Ua.rho_u),
-                       Ua.E+th*(Ur.E-Ua.E)};
-    PrimitiveVars W = toPrimitive(U, gamma);
-    return (W.rho>0 && W.p>0 && std::isfinite(W.p)) ? W : Wavg;
-}
-
 void ENO3Scheme::computeFluxes(const std::vector<PrimitiveVars>& cells,
                                const IRiemannSolver& solver, SchemeStepResult& res) {
     for (int m = 0; m <= n_; ++m) {
@@ -79,10 +51,10 @@ void ENO3Scheme::computeFluxes(const std::vector<PrimitiveVars>& cells,
 
         // Страховка: если реконструкция дала nan/inf/отрицательное — откат к среднему ячейки
         if (!(f.W_left.rho > 0 && f.W_left.p > 0 && std::isfinite(f.W_left.p))) {
-            f.W_left = limit_positive(f.W_left, cells[m + 2], gamma_); res.positivity_fixes++;
+            f.W_left = cells[m + 2]; res.positivity_fixes++;
         }
         if (!(f.W_right.rho > 0 && f.W_right.p > 0 && std::isfinite(f.W_right.p))) {
-            f.W_right = limit_positive(f.W_right, cells[m + 3], gamma_); res.positivity_fixes++;
+            f.W_right = cells[m + 3]; res.positivity_fixes++;
         }
         tmpl_left_[m] = f.tmpl_left; tmpl_right_[m] = f.tmpl_right;
 

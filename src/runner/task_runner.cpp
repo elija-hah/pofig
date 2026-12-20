@@ -78,6 +78,7 @@ static RunConfig buildRunConfig(const json& t, const std::string& scheme,
     c.newton_tol      = t.value("newton_tol", 1e-6);
 
     c.recon_vars      = t.value("recon_vars", "characteristic");
+    c.dt_mode = t.value("dt_mode", "cfl");
     c.riemann_solver  = t.value("riemann_solver", "exact");
     return c;
 }
@@ -101,6 +102,18 @@ static void writeTemplatesCSV(const std::string& path, const RunResult& r, const
     tf << "x,tmpl_left,tmpl_right\n";
     for (int m = 0; m < (int)r.tmpl_left.size(); ++m) {
         tf << c.x_min + m * dx << "," << r.tmpl_left[m] << "," << r.tmpl_right[m] << "\n";
+    }
+}
+
+static void writeWeightsCSV(const std::string& path, const RunResult& r, const RunConfig& c) {
+    if (r.weights0.empty()) return;
+    std::ofstream wf(path);
+    double dx = (c.x_max - c.x_min) / c.n_cells;
+    wf << "x,w0,w1,w2\n";
+    for (int m = 0; m < (int)r.weights0.size(); ++m) {
+        double w1 = (m < (int)r.weights1.size()) ? r.weights1[m] : 0.0;
+        double w2 = (m < (int)r.weights2.size()) ? r.weights2[m] : 0.0;
+        wf << c.x_min + m * dx << "," << r.weights0[m] << "," << w1 << "," << w2 << "\n";
     }
 }
 
@@ -165,6 +178,7 @@ TaskConfig readTaskConfig(const std::string& file) {
             t.runs.push_back({r["test"], r["scheme"], r["N"], r["CFL"],
                               r.value("snapshot_every", 0)});
     t.recon_vars = j.value("recon_vars", "characteristic");
+    t.dt_mode = j.value("dt_mode", "cfl");
     t.riemann_solver = j.value("riemann_solver", "exact");
     return t;
 }
@@ -204,6 +218,7 @@ int runTask(const TaskConfig& task, const std::string& config_root) {
         rc.recon_vars = task.recon_vars;
         rc.riemann_solver = task.riemann_solver;
         rc.snapshot_every = j.snap;
+        rc.dt_mode = task.dt_mode;   // <-- НОВОЕ
         std::cout << "[" << (k + 1) << "/" << jobs.size() << "] " << j.test << " "
                   << j.scheme << " N=" << j.N << " CFL=" << j.CFL << std::flush;
 
@@ -248,6 +263,7 @@ int runTask(const TaskConfig& task, const std::string& config_root) {
                 writeSolutionCSV(dir + "/solution.csv", r, rc);
             if (!r.evolution.empty()) writeEvolutionCSV(dir + "/evolution.csv", r);
             writeTemplatesCSV(dir + "/templates.csv", r, rc);
+            writeWeightsCSV(dir + "/weights.csv", r, rc);
         }
     }
 

@@ -75,3 +75,26 @@ python3 scripts/eno/plot_all.py    # только графики (по уже г
 
 ### Часть 3b: стоимость шага и диаграмма «погрешность–время» (smooth + toro1, N=50..800)
 ./build/run_task config/tasks/eno/part3_time.json
+
+## Задание WENO-5
+
+### Полный цикл: расчёты (5 конфигов) + все графики + контроль цифр
+python3 scripts/weno/run_all.py
+
+### По отдельности
+python3 scripts/weno/plot_all.py     # только графики (по уже готовым данным)
+
+### Часть 1: порядок на гладком тесте, dt ~ dx^{5/3} (N=20/40/80/160, CFL=0.4)
+./build/run_task config/tasks/weno/part1_smooth_dx53.json
+
+### Часть 1b: постоянный CFL=0.4 (показать маскировку 5-го порядка 3-м по времени)
+./build/run_task config/tasks/weno/part1_smooth_cfl.json
+
+### Часть 2: пять тестов Торо, характеристическая реконструкция (N=50..800, CFL=0.4)
+./build/run_task config/tasks/weno/part2_toro.json
+
+### Часть 3: сравнение WENO-5 и ENO-3 (smooth N=160 + toro1-5 N=100)
+./build/run_task config/tasks/weno/part3_compare.json
+
+### Часть 3b: стоимость шага и диаграмма «погрешность–время» (smooth + toro1, N=50..800)
+./build/run_task config/tasks/weno/part3_time.json

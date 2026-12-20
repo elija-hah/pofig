@@ -44,6 +44,8 @@ set(SCHEME_SOURCES
     src/scheme/characteristics.cpp
     src/scheme/reconstruction_eno3.cpp
     src/scheme/eno3_scheme.cpp
+    src/scheme/reconstruction_weno5.cpp
+    src/scheme/weno5_scheme.cpp
 )
 
 # --- Создаём статическую библиотеку ядра (prac15 + схемы) ---

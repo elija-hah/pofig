@@ -1,0 +1,18 @@
+{
+  "task": "weno_smooth_cfl",
+  "description": "WENO-5: постоянный CFL=0.4 (3-й порядок по времени маскирует 5-й по пространству)",
+  "output_mode": "flat_csv",
+  "output_dir": "output/weno/part1_smooth_cfl",
+  "metrics_csv": "metrics.csv",
+  "tests": ["smooth_entropy"],
+  "schemes": ["weno5"],
+  "riemann_solver": "hllc",
+  "recon_vars": "characteristic",
+  "dt_mode": "cfl",
+  "N": [20, 40, 80, 160],
+  "CFL": [0.4],
+  "save_solutions": "all",
+  "save_exact": false,
+  "newton_tol": 1e-14,
+  "newton_max_iter": 100
+}

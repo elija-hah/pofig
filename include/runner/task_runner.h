@@ -20,6 +20,7 @@ struct TaskConfig {
     std::string riemann_solver = "exact";
     struct Run { std::string test, scheme; int N; double CFL; int snapshot_every; };
     std::vector<Run> runs;
+    std::string dt_mode = "cfl";
 
 
 };

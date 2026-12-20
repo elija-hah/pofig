@@ -6,6 +6,7 @@
 #include "riemann/exact_solver.h"
 #include "scheme/eno3_scheme.h"
 #include "riemann/hllc_solver.h"
+#include "scheme/weno5_scheme.h"
 
 #include <algorithm>
 #include <chrono>
@@ -88,7 +89,12 @@ RunResult runOne(const RunConfig& cfg) {
 
     try {
         while (t < cfg.tout) {
-            double dt = computeTimeStep(scheme->getSolution(), cfg.gamma, cfg.cfl, dx);
+            double dt;
+            if (cfg.dt_mode == "dx53") {
+                dt = computeTimeStep53(scheme->getSolution(), cfg.gamma, cfg.cfl, dx);
+            } else {
+                dt = computeTimeStep(scheme->getSolution(), cfg.gamma, cfg.cfl, dx);
+            }
             if (!(dt > 0.0) || !std::isfinite(dt)) {
                 out.crashed = true;
                 out.crash_time = t; out.crash_step = step;
@@ -143,6 +149,11 @@ RunResult runOne(const RunConfig& cfg) {
     if (auto* e = dynamic_cast<ENO3Scheme*>(scheme.get())) {
         out.tmpl_left  = e->getTemplatesLeft();
         out.tmpl_right = e->getTemplatesRight();
+    }
+    if (auto* w = dynamic_cast<WENO5Scheme*>(scheme.get())) {
+        out.weights0 = w->getWeights0();
+        out.weights1 = w->getWeights1();
+        out.weights2 = w->getWeights2();
     }
 
     if (out.crashed) return out;

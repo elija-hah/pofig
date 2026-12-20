@@ -32,6 +32,8 @@ struct RunConfig {
     // НОВОЕ для ENO-3:
     std::string riemann_solver = "exact";      // "exact" | "hllc"
     std::string recon_vars = "characteristic"; // "characteristic" | "conservative" | "primitive"
+    //для WENO
+    std::string dt_mode = "cfl";  // "cfl" | "dx53"
 };
 
 // Результат ОДНОГО прогона. Ничего не знает о файлах.
@@ -57,6 +59,10 @@ struct RunResult {
     double riemann_time = 0.0;
     std::vector<int> tmpl_left;         // номер шаблона ENO-3 на каждой грани (левое состояние)
     std::vector<int> tmpl_right;        // номер шаблона ENO-3 на каждой грани (правое состояние)
+
+    std::vector<double> weights0;  // веса w0 левого состояния (WENO-5)
+    std::vector<double> weights1;  // w1 (зарезервировано)
+    std::vector<double> weights2;  // w2 (зарезервировано)
 
     // Финальное численное решение (примитивные переменные, по ячейкам)
     std::vector<PrimitiveVars> solution;

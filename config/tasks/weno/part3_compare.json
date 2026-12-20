@@ -1,0 +1,21 @@
+{
+  "task": "weno_compare",
+  "description": "ENO-3 vs WENO-5: сравнение на smooth N=160 и торo1-5 N=100",
+  "output_mode": "flat_csv",
+  "output_dir": "output/weno/part3_compare",
+  "metrics_csv": "metrics.csv",
+  "tests": ["smooth_entropy", "toro1_lec", "toro2_lec", "toro3_lec", "toro4_lec", "toro5_lec"],
+  "schemes": ["eno3", "weno5"],
+  "riemann_solver": "hllc",
+  "recon_vars": "characteristic",
+  "dt_mode": "cfl",
+  "cfl_by_scheme": {
+    "eno3": [0.4],
+    "weno5": [0.4]
+  },
+  "N": [100, 160],
+  "save_solutions": "N=100,160",
+  "save_exact": true,
+  "newton_tol": 1e-6,
+  "newton_max_iter": 1000
+}

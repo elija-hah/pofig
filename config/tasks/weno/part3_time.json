@@ -1,0 +1,18 @@
+{
+  "task": "weno_time_cost",
+  "description": "Стоимость шага ENO-3 vs WENO-5",
+  "output_mode": "flat_csv",
+  "output_dir": "output/weno/part3_time",
+  "metrics_csv": "metrics.csv",
+  "tests": ["smooth_entropy", "toro1_lec"],
+  "schemes": ["eno3", "weno5"],
+  "riemann_solver": "hllc",
+  "recon_vars": "characteristic",
+  "dt_mode": "cfl",
+  "N": [50, 100, 200, 400, 800],
+  "CFL": [0.4],
+  "save_solutions": "none",
+  "save_exact": false,
+  "newton_tol": 1e-6,
+  "newton_max_iter": 1000
+}

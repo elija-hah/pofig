@@ -3,6 +3,7 @@
 #include "scheme/godunov_kolgan_scheme.h"
 #include "scheme/godunov_kolgan_rodionov_scheme.h"
 #include "scheme/eno3_scheme.h"
+#include "scheme/weno5_scheme.h"
 #include <stdexcept>
 
 std::unique_ptr<IScheme> createScheme(const std::string& name) {
@@ -13,8 +14,9 @@ std::unique_ptr<IScheme> createScheme(const std::string& name) {
     } else if (name == "godunov_kolgan_rodionov") {
         return std::make_unique<GodunovKolganRodionovScheme>();
     } else if (name == "eno3") {
-        auto s = std::make_unique<ENO3Scheme>();
-        return s;
+        return std::make_unique<ENO3Scheme>();
+    } else if (name == "weno5") {
+        return std::make_unique<WENO5Scheme>();
     }
     
     throw std::runtime_error("Неизвестная схема: " + name);
