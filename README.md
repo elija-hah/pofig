@@ -115,3 +115,15 @@ python3 scripts/semenov/plot_all.py     # только таблицы и гра�
 
 ### Часть 3: газовая динамика, схема semenov vs ГК vs ГКР (N=100,200)
 ./build/run_task config/tasks/semenov/part3_gas.json
+
+## Задание D3.4. Схема Мак-Кормака (§23)
+
+### Полный цикл: расчёты + CHECK + контроль цифр + графики
+python3 scripts/maccormack/run_all.py
+### Только графики/таблицы
+python3 scripts/maccormack/plot_all.py
+### Части
+./build/run_task config/tasks/maccormack/part1_lin.json      # §23.14 lin_sine/hopf
+./build/run_task config/tasks/maccormack/part2_sod.json      # §23.16 sod κ=0/0.5/1/2
+./build/run_task config/tasks/maccormack/part3_toro.json     # §23.17 toro1..5
+./build/run_task config/tasks/maccormack/part4_compare.json  # сравнение с ГКР

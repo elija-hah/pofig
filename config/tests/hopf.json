@@ -1,0 +1,8 @@
+{
+  "name": "hopf",
+  "domain": [0.0, 1.0],
+  "initial_type": "hopf",
+  "boundary": "periodic",
+  "gamma": 1.4,
+  "tout": 0.4
+}

@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "core/variables.h"
+#include "scheme/maccormack_scalar.h"
 
 // Конфиг ОДНОГО прогона: физика + параметры схемы.
 struct RunConfig {
@@ -34,6 +35,9 @@ struct RunConfig {
     std::string recon_vars = "characteristic"; // "characteristic" | "conservative" | "primitive"
     //для WENO
     std::string dt_mode = "cfl";  // "cfl" | "dx53"
+    // для Мак-Кормака:
+    double macc_kappa = 0.0;
+    bool   macc_alternate = false;
     std::string recon_mode = "minmod";   // godunov|minmod|vanleer|semenov_s0|semenov_mm|semenov_vl|semenov_sim
     double adv_a = 1.0;                  // скорость переноса (скалярные тесты)
     std::string profile = "sin";         // sin|step|sin_step

@@ -1,0 +1,10 @@
+{
+  "task": "macc_lin",
+  "output_mode": "flat_csv",
+  "output_dir": "output/maccormack/part1_lin",
+  "tests": ["lin_sine", "hopf"],
+  "schemes": ["maccormack_scalar"],
+  "N": [20, 40, 80, 160, 320],
+  "CFL": [0.8],
+  "save_solutions": "N=320"
+}

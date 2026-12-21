@@ -1,0 +1,10 @@
+{
+  "task": "macc_compare", "output_mode": "flat_csv",
+  "output_dir": "output/maccormack/part4_compare", "metrics_csv": "metrics.csv",
+  "tests": ["smooth_entropy","sod","toro3_lec"],
+  "schemes": ["maccormack","godunov_kolgan_rodionov"],
+  "N": [100,200,400], "CFL": [0.8],
+  "cfl_by_test": {"toro3_lec":[0.4]},
+  "macc_kappa": [1.0],
+  "save_solutions": "N=200", "save_exact": true
+}

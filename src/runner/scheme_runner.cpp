@@ -10,6 +10,8 @@
 #include "scheme/advection_scheme.h"
 #include "scheme/semenov_scheme.h"
 #include "scheme/reconstruction_semenov.h"
+#include "scheme/maccormack_scheme.h"
+#include "scheme/maccormack_scalar.h"
 
 #include <algorithm>
 #include <chrono>
@@ -58,8 +60,10 @@ std::vector<PrimitiveVars> generateInitialData(const RunConfig& cfg) {
 
 RunResult runOne(const RunConfig& cfg) {
     RunResult out;
-    static bool checked=false;
-    if(!checked){ check_semenov_limit(); checked=true; }
+    static bool checked_semenov=false;
+    if(!checked_semenov){ check_semenov_limit(); checked_semenov=true; }
+    static bool checked_macc=false;
+    if(!checked_macc){ check_maccormack_step(); check_maccormack_visc(); checked_macc=true; }
     // ===== СКАЛЯРНАЯ ветка (advection / recon_sin) =====
     if (cfg.scheme_name == "advection") {
         const double dx=(cfg.x_max-cfg.x_min)/cfg.n_cells;
@@ -132,16 +136,69 @@ RunResult runOne(const RunConfig& cfg) {
             out.time_s=std::chrono::duration<double>(std::chrono::high_resolution_clock::now()-t0).count();
             out.steps=0; return out;
         }
-        // перенос: C=0.5, 5 периодов
-        double C=0.5, dt=C*dx/cfg.adv_a, tout=5.0*(cfg.x_max-cfg.x_min)/cfg.adv_a;
+    }
+    // ===== СКАЛЯРНАЯ ветка maccormack (lin_sine, hopf) =====
+    if (cfg.scheme_name == "maccormack_scalar") {
+        const double dx=(cfg.x_max-cfg.x_min)/cfg.n_cells;
+        const double PI=3.14159265358979323846;
+        
+        std::vector<double> u0(cfg.n_cells);
+        if(cfg.initial_type=="lin_sine"){
+            for(int i=0;i<cfg.n_cells;++i){
+                double xl=cfg.x_min+i*dx, xr=xl+dx;
+                double pl=2*PI*xl, pr=2*PI*xr;
+                u0[i]=(std::cos(pl)-std::cos(pr))/(2*PI*dx);
+            }
+        } else if(cfg.initial_type=="hopf"){
+            for(int i=0;i<cfg.n_cells;++i){
+                double x=cfg.x_min+(i+0.5)*dx;
+                u0[i]=0.5+0.25*std::sin(2*PI*x);
+            }
+        }
+        
+        MaccormackScalar mc;
+        mc.initialize(cfg.n_cells, 1.0, cfg.x_min, cfg.x_max);
+        mc.setBoundaryType(cfg.boundary);
+        mc.setFluxType(cfg.initial_type=="hopf"?"hopf":"linear");
+        mc.setInitialData(u0);
+        
+        auto t0=std::chrono::high_resolution_clock::now();
+        double C=cfg.cfl, dt=C*dx/1.0, tout=cfg.tout;
         double t=0; int st=0;
-        while(t<tout-1e-12){ adv.step(dt); t+=dt; ++st; }
-        out.u_scalar=adv.getSolution(); out.slopes=adv.getSlopes(); out.passes=adv.getPasses();
-        auto e5=exact_avg(t); double err=0;
-        for(int i=0;i<cfg.n_cells;++i) err+=std::fabs(out.u_scalar[i]-e5[i]);
+        while(t<tout-1e-12){ mc.step(dt); t+=dt; ++st; }
+        
+        out.u_scalar=mc.getSolution();
+        
+        std::vector<double> e(cfg.n_cells);
+        if(cfg.initial_type=="lin_sine"){
+            for(int i=0;i<cfg.n_cells;++i){
+                double xl=cfg.x_min+i*dx, xr=xl+dx;
+                double pl=2*PI*(xl-tout), pr=2*PI*(xr-tout);
+                e[i]=(std::cos(pl)-std::cos(pr))/(2*PI*dx);
+            }
+        } else if(cfg.initial_type=="hopf"){
+            for(int i=0;i<cfg.n_cells;++i){
+                double x=cfg.x_min+(i+0.5)*dx;
+                double u=0.5+0.25*std::sin(2*PI*x);
+                for(int it=0;it<20;++it){
+                    double x0=x-u*tout;
+                    double u0=0.5+0.25*std::sin(2*PI*x0);
+                    double du0=0.25*2*PI*std::cos(2*PI*x0);
+                    double f=u-u0;
+                    double df=1+tout*du0;
+                    if(std::fabs(df)<1e-12) break;
+                    double du=f/df;
+                    u-=du;
+                    if(std::fabs(du)<1e-10) break;
+                }
+                e[i]=u;
+            }
+        }
+        
+        double err=0;
+        for(int i=0;i<cfg.n_cells;++i) err+=std::fabs(out.u_scalar[i]-e[i]);
         out.l1=err/cfg.n_cells;
-        double tv1=0; for(int i=1;i<cfg.n_cells;++i) tv1+=std::fabs(out.u_scalar[i]-out.u_scalar[i-1]);
-        out.tv_growth=tv1-tv0; out.tv_num=tv1; out.tv_exact=tv0; out.steps=st;
+        out.steps=st;
         out.time_s=std::chrono::duration<double>(std::chrono::high_resolution_clock::now()-t0).count();
         return out;
     }
@@ -150,6 +207,12 @@ RunResult runOne(const RunConfig& cfg) {
     auto scheme = createScheme(cfg.scheme_name);
     if (cfg.scheme_name=="semenov") {
         if(auto* s=dynamic_cast<SemenovScheme*>(scheme.get())) s->setReconMode(cfg.recon_mode);
+    }
+    if (cfg.scheme_name=="maccormack") {
+        if(auto* m=dynamic_cast<MaccormackScheme*>(scheme.get())){
+            m->setKappa(cfg.macc_kappa);
+            m->setAlternate(cfg.macc_alternate);
+        }
     }
     if (cfg.scheme_name == "eno3") {
         if (auto* e = dynamic_cast<ENO3Scheme*>(scheme.get()))

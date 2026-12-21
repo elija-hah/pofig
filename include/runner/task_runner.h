@@ -13,15 +13,18 @@ struct TaskConfig {
     std::vector<int> N;
     std::vector<double> CFL;
     std::map<std::string, std::vector<double>> cfl_by_scheme;
+    std::map<std::string, std::vector<double>> cfl_by_test;
     std::string save_solutions = "none";    // "none" | "all" | "on_crash"
     bool save_exact = false;                // per_test: писать exact.csv в папку теста
     int  exact_quadrature = 16;
     std::string recon_vars = "characteristic";
     std::string riemann_solver = "exact";
-    struct Run { std::string test, scheme, recon_mode; int N; double CFL; int snapshot_every; };
+    struct Run { std::string test, scheme, recon_mode; int N; double CFL; int snapshot_every;double macc_kappa = 1.0;};
     std::vector<Run> runs;
     std::string dt_mode = "cfl";
     std::vector<std::string> recon_mode = {"minmod"};
+    std::vector<double> macc_kappa = {1.0};   // <-- было double, стал список
+    bool macc_alternate = false;
 
 
 };
