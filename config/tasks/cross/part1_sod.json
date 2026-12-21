@@ -1,0 +1,13 @@
+{
+  "task": "cross_sod",
+  "output_dir": "output/cross_sod",
+  "metrics_csv": "metrics.csv",
+  "output_mode": "flat_csv",
+  "tests": ["sod"],
+  "schemes": ["cross", "godunov"],
+  "N": [100, 200, 400, 800, 1600],
+  "CFL": [0.45],
+  "save_solutions": "all",
+  "save_exact": true,
+  "exact_quadrature": 16
+}
