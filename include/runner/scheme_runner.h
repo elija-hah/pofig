@@ -34,6 +34,9 @@ struct RunConfig {
     std::string recon_vars = "characteristic"; // "characteristic" | "conservative" | "primitive"
     //для WENO
     std::string dt_mode = "cfl";  // "cfl" | "dx53"
+    std::string recon_mode = "minmod";   // godunov|minmod|vanleer|semenov_s0|semenov_mm|semenov_vl|semenov_sim
+    double adv_a = 1.0;                  // скорость переноса (скалярные тесты)
+    std::string profile = "sin";         // sin|step|sin_step
 };
 
 // Результат ОДНОГО прогона. Ничего не знает о файлах.
@@ -80,6 +83,10 @@ struct RunResult {
         int    fixes_total;
     };
     std::vector<Snapshot> evolution;
+    std::vector<double> slopes;          // предельные наклоны (скалярные)
+    int passes = 0;
+    std::vector<double> u_scalar;        // скалярное решение
+    double tv_growth = std::nan("");
 
     // Преобразование в map для удобной записи в CSV/JSON
     std::map<std::string, double> asMetrics() const;

@@ -98,3 +98,20 @@ python3 scripts/weno/plot_all.py     # только графики (по уже 
 
 ### Часть 3b: стоимость шага и диаграмма «погрешность–время» (smooth + toro1, N=50..800)
 ./build/run_task config/tasks/weno/part3_time.json
+
+## Задание D3.3. Предельная реконструкция Семёнова (§15б)
+
+### Полный цикл: расчёты (3 конфига) + CHECK + контроль цифр + все графики
+python3 scripts/semenov/run_all.py
+
+### По отдельности
+python3 scripts/semenov/plot_all.py     # только таблицы и графики (по готовым данным)
+
+### Часть 1: погрешность реконструкции на гладком (N=32,64,128,256)
+./build/run_task config/tasks/semenov/part1_recon_sin.json
+
+### Часть 2: перенос ступеньки и синуса, 5 периодов, C=0.5 (N=100,400)
+./build/run_task config/tasks/semenov/part2_adv.json
+
+### Часть 3: газовая динамика, схема semenov vs ГК vs ГКР (N=100,200)
+./build/run_task config/tasks/semenov/part3_gas.json

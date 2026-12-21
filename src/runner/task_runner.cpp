@@ -70,6 +70,11 @@ static RunConfig buildRunConfig(const json& t, const std::string& scheme,
         c.u_const = t.value("u_const", 1.0);
         c.p_const = t.value("p_const", 1.0);
         c.W_L = {1,0,1}; c.W_R = {1,0,1};
+    } else if (c.initial_type == "recon_sin" || c.initial_type == "adv_step" || c.initial_type == "adv_sin2") {
+        c.adv_a   = t.value("adv_a", 1.0);
+        c.profile = t.value("profile", "sin");
+        c.x0      = t.value("x0", 0.5);
+        c.W_L = {1,0,1}; c.W_R = {1,0,1};   // заглушка, в скалярной ветке runOne не используется
     } else {
         c.W_L = {t["W_L"]["rho"], t["W_L"]["u"], t["W_L"]["p"]};
         c.W_R = {t["W_R"]["rho"], t["W_R"]["u"], t["W_R"]["p"]};
@@ -80,10 +85,13 @@ static RunConfig buildRunConfig(const json& t, const std::string& scheme,
     c.recon_vars      = t.value("recon_vars", "characteristic");
     c.dt_mode = t.value("dt_mode", "cfl");
     c.riemann_solver  = t.value("riemann_solver", "exact");
+    c.adv_a      = t.value("adv_a",1.0);
+    c.profile    = t.value("profile","sin");
     return c;
 }
 
 static void writeSolutionCSV(const std::string& path, const RunResult& r, const RunConfig& c) {
+    if (r.solution.empty()) return;
     std::ofstream out(path);
     double dx = (c.x_max - c.x_min) / c.n_cells;
     out << "x,rho,u,p,e\n";
@@ -114,6 +122,19 @@ static void writeWeightsCSV(const std::string& path, const RunResult& r, const R
         double w1 = (m < (int)r.weights1.size()) ? r.weights1[m] : 0.0;
         double w2 = (m < (int)r.weights2.size()) ? r.weights2[m] : 0.0;
         wf << c.x_min + m * dx << "," << r.weights0[m] << "," << w1 << "," << w2 << "\n";
+    }
+}
+
+static void writeSlopesCSV(const std::string& path, const RunResult& r, const RunConfig& c) {
+    if (r.slopes.empty() && r.u_scalar.empty()) return;
+    std::ofstream sf(path);
+    double dx = (c.x_max - c.x_min) / c.n_cells;
+    sf << "x,u,s\n";
+    for (int i = 0; i < c.n_cells; ++i) {
+        double x = c.x_min + (i + 0.5) * dx;
+        double u = (i < (int)r.u_scalar.size()) ? r.u_scalar[i] : 0.0;
+        double s = (i < (int)r.slopes.size()) ? r.slopes[i] : 0.0;
+        sf << x << "," << u << "," << s << "\n";
     }
 }
 
@@ -175,9 +196,13 @@ TaskConfig readTaskConfig(const std::string& file) {
     t.exact_quadrature = j.value("exact_quadrature", 16);
     if (j.contains("runs"))
         for (auto& r : j["runs"])
-            t.runs.push_back({r["test"], r["scheme"], r["N"], r["CFL"],
-                              r.value("snapshot_every", 0)});
+            t.runs.push_back({r["test"], r["scheme"], r.value("recon_mode","minmod"),
+                  r["N"], r["CFL"], r.value("snapshot_every",0)});
     t.recon_vars = j.value("recon_vars", "characteristic");
+    if (j.contains("recon_mode")) {
+        if (j["recon_mode"].is_string()) t.recon_mode = { j["recon_mode"].get<std::string>() };
+        else t.recon_mode = j["recon_mode"].get<std::vector<std::string>>();
+    } else t.recon_mode = {"minmod"};
     t.dt_mode = j.value("dt_mode", "cfl");
     t.riemann_solver = j.value("riemann_solver", "exact");
     return t;
@@ -189,19 +214,20 @@ int runTask(const TaskConfig& task, const std::string& config_root) {
     std::ofstream csv;
     if (task.output_mode == "flat_csv") {
         csv.open(task.output_dir + "/" + task.metrics_csv);
-        csv << "test,scheme,N,CFL,crashed,l1,tv_plus,tv_exact,positivity_fixes,"
-            "riemann_calls,flux_calls,steps,time_s,recon_time,riemann_time,error\n";
+        csv << "test,scheme,recon_mode,N,CFL,crashed,l1,tv_growth,passes,tv_plus,tv_exact,positivity_fixes,"
+           "riemann_calls,flux_calls,steps,time_s,recon_time,riemann_time,error\n";
     }
 
-    struct Job { std::string test, scheme; int N; double CFL; int snap; };
+    struct Job { std::string test, scheme, recon_mode; int N; double CFL; int snap; };
     std::vector<Job> jobs;
     if (!task.runs.empty()) {
-        for (auto& r : task.runs) jobs.push_back({r.test, r.scheme, r.N, r.CFL, r.snapshot_every});
+        for (auto& r : task.runs) jobs.push_back({r.test, r.scheme, r.recon_mode, r.N, r.CFL, r.snapshot_every});
     } else {
-        for (auto& t : task.tests) for (auto& s : task.schemes) {
-            const auto& cfls = task.cfl_by_scheme.count(s) ? task.cfl_by_scheme.at(s) : task.CFL;
-            for (int N : task.N) for (double c : cfls) jobs.push_back({t, s, N, c, 0});
-        }
+        for (auto& t : task.tests) for (auto& s : task.schemes)
+            for (auto& rm : task.recon_mode) {
+                const auto& cfls = task.cfl_by_scheme.count(s) ? task.cfl_by_scheme.at(s) : task.CFL;
+                for (int N : task.N) for (double c : cfls) jobs.push_back({t, s, rm, N, c, 0});
+            }
     }
 
     std::map<std::string, json> cache;
@@ -219,6 +245,7 @@ int runTask(const TaskConfig& task, const std::string& config_root) {
         rc.riemann_solver = task.riemann_solver;
         rc.snapshot_every = j.snap;
         rc.dt_mode = task.dt_mode;   // <-- НОВОЕ
+        rc.recon_mode = j.recon_mode;
         std::cout << "[" << (k + 1) << "/" << jobs.size() << "] " << j.test << " "
                   << j.scheme << " N=" << j.N << " CFL=" << j.CFL << std::flush;
 
@@ -237,8 +264,9 @@ int runTask(const TaskConfig& task, const std::string& config_root) {
         }
 
         if (task.output_mode == "flat_csv") {
-            csv << j.test << "," << j.scheme << "," << j.N << "," << j.CFL << ","
-            << (r.crashed ? 1 : 0) << "," << r.l1 << "," << r.tv_plus << "," << r.tv_exact
+            csv << j.test << "," << j.scheme << "," << j.recon_mode << "," << j.N << "," << j.CFL << ","
+            << (r.crashed ? 1 : 0) << "," << r.l1 << "," << r.tv_growth << "," << r.passes << ","
+            << r.tv_plus << "," << r.tv_exact
             << "," << r.positivity_fixes << "," << r.riemann_calls << ","
             << r.flux_calls << "," << r.steps << "," << r.time_s << ","
             << r.recon_time << "," << r.riemann_time << ","
@@ -264,6 +292,8 @@ int runTask(const TaskConfig& task, const std::string& config_root) {
             if (!r.evolution.empty()) writeEvolutionCSV(dir + "/evolution.csv", r);
             writeTemplatesCSV(dir + "/templates.csv", r, rc);
             writeWeightsCSV(dir + "/weights.csv", r, rc);
+            writeWeightsCSV(dir + "/weights.csv", r, rc);
+            writeSlopesCSV(dir + "/slopes.csv", r, rc);
         }
     }
 

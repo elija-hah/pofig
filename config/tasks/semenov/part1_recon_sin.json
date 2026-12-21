@@ -1,0 +1,11 @@
+{
+  "task": "semenov_recon_sin",
+  "output_mode": "flat_csv",
+  "output_dir": "output/semenov/part1_recon_sin",
+  "tests": ["recon_sin"],
+  "schemes": ["advection"],
+  "recon_mode": ["minmod", "semenov_s0", "semenov_mm", "semenov_sim", "vanleer", "semenov_vl", "third"],
+  "N": [32, 64, 128, 256],
+  "CFL": [0.5],
+  "save_solutions": "all"
+}

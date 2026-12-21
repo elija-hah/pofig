@@ -46,6 +46,9 @@ set(SCHEME_SOURCES
     src/scheme/eno3_scheme.cpp
     src/scheme/reconstruction_weno5.cpp
     src/scheme/weno5_scheme.cpp
+    src/scheme/reconstruction_semenov.cpp
+    src/scheme/advection_scheme.cpp
+    src/scheme/semenov_scheme.cpp
 )
 
 # --- Создаём статическую библиотеку ядра (prac15 + схемы) ---
@@ -97,3 +100,4 @@ target_link_libraries(run_task PRIVATE gas_runner)
 # а ниже оставить только один add_executable(run_schemes ...).
 add_executable(run_schemes apps/run_schemes.cpp)
 target_link_libraries(run_schemes PRIVATE gas_runner nlohmann_json::nlohmann_json)
+

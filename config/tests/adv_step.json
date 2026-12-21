@@ -1,0 +1,2 @@
+{ "name":"adv_step","domain":[0,1],"initial_type":"adv_step","profile":"step","x0":0.225,
+  "adv_a":1.0,"boundary":"periodic","gamma":1.4,"tout":5 }

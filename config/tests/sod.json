@@ -1,0 +1,14 @@
+{
+  "name": "sod",
+  "description": "Задача Сода",
+  "domain": [0.0, 1.0],
+  "x0": 0.5,
+  "gamma": 1.4,
+  "initial_type": "riemann",
+  "boundary": "free_exit",
+  "W_L": {"rho": 1.0, "u": 0.0, "p": 1.0},
+  "W_R": {"rho": 0.125, "u": 0.0, "p": 0.1},
+  "tout": 0.25,
+  "newton_max_iter": 1000,
+  "newton_tol": 1e-6
+}

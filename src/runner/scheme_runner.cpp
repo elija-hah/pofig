@@ -7,6 +7,9 @@
 #include "scheme/eno3_scheme.h"
 #include "riemann/hllc_solver.h"
 #include "scheme/weno5_scheme.h"
+#include "scheme/advection_scheme.h"
+#include "scheme/semenov_scheme.h"
+#include "scheme/reconstruction_semenov.h"
 
 #include <algorithm>
 #include <chrono>
@@ -55,9 +58,99 @@ std::vector<PrimitiveVars> generateInitialData(const RunConfig& cfg) {
 
 RunResult runOne(const RunConfig& cfg) {
     RunResult out;
+    static bool checked=false;
+    if(!checked){ check_semenov_limit(); checked=true; }
+    // ===== СКАЛЯРНАЯ ветка (advection / recon_sin) =====
+    if (cfg.scheme_name == "advection") {
+        const double dx=(cfg.x_max-cfg.x_min)/cfg.n_cells;
+        const double PI=3.14159265358979323846;
+        auto a_shift=[&](double t){ return cfg.adv_a*t; };
+        auto exact_avg=[&](double t){ std::vector<double> e(cfg.n_cells);
+            for(int i=0;i<cfg.n_cells;++i){ double xl=cfg.x_min+i*dx, xr=xl+dx;
+                if(cfg.profile=="step"){ double xs=cfg.x0-a_shift(t); // сдвиг ступеньки
+                    double xL=xl-a_shift(t), xR=xr-a_shift(t);
+                    double xLm=std::fmod(xL,1.0); if(xLm<0)xLm+=1; double xRm=std::fmod(xR,1.0); if(xRm<0)xRm+=1;
+                    // среднее индикатора [0.1,0.35] за период
+                    double lo=0.1,hi=0.35; double ov=0;
+                    if(xRm>=xLm){ ov=std::max(0.0,std::min(hi,xRm)-std::max(lo,xLm)); }
+                    else { ov=std::max(0.0,std::min(hi,1.0)-std::max(lo,xLm))+std::max(0.0,std::min(hi,xRm)-std::max(lo,0.0)); }
+                    e[i]=ov/dx;
+                } else { double pl=2*PI*(xl-t), pr=2*PI*(xr-t);
+                    e[i]=(std::cos(pl)-std::cos(pr))/(2*PI*dx); } }
+            return e; };
+
+        // начальные средние
+        std::vector<double> u0(cfg.n_cells);
+        for(int i=0;i<cfg.n_cells;++i){ double xl=cfg.x_min+i*dx, xr=xl+dx;
+            if(cfg.profile=="step"){ double lo=0.1,hi=0.35; double ov=std::max(0.0,std::min(hi,xr)-std::max(lo,xl)); u0[i]=ov/dx; }
+            else { double pl=2*PI*xl, pr=2*PI*xr; u0[i]=(std::cos(pl)-std::cos(pr))/(2*PI*dx); } }
+        AdvectionScheme adv; adv.initialize(cfg.n_cells,cfg.adv_a,cfg.x_min,cfg.x_max);
+        adv.setBoundaryType(cfg.boundary); adv.setReconMode(cfg.recon_mode); adv.setInitialData(u0);
+        auto t0=std::chrono::high_resolution_clock::now();
+        double tv0=0; for(int i=1;i<cfg.n_cells;++i) tv0+=std::fabs(u0[i]-u0[i-1]);
+        if(cfg.initial_type=="recon_sin"){
+            SlopeStart st = SlopeStart::Minmod;
+            SlopeMode  md = SlopeMode::Sequential;
+            bool no_limit = false;   // true = без проходов наклона до упора
+
+            if(cfg.recon_mode=="godunov")   { st=SlopeStart::Zero;     no_limit=true; }
+            else if(cfg.recon_mode=="minmod")   { st=SlopeStart::Minmod;   no_limit=true; }
+            else if(cfg.recon_mode=="vanleer")  { st=SlopeStart::VanLeer;  no_limit=true; }
+            else if(cfg.recon_mode=="third")    { st=SlopeStart::ThirdOrder; no_limit=true; }
+            else if(cfg.recon_mode=="semenov_s0")  { st=SlopeStart::Zero; }
+            else if(cfg.recon_mode=="semenov_mm")  { st=SlopeStart::Minmod; }
+            else if(cfg.recon_mode=="semenov_vl")  { st=SlopeStart::VanLeer; }
+            else if(cfg.recon_mode=="semenov_sim") { st=SlopeStart::Minmod; md=SlopeMode::Simultaneous; }
+            
+            SemenovSlopes r;
+            if(no_limit){
+                r.s = initial_slopes_pub(u0, st, true);
+                r.passes = 0;
+            } else {
+                r = semenov_slopes(u0, st, md, true);
+            }
+            double emax=0;
+            const int N_POINTS = 100;  // точек на ячейку
+            for(int i=0;i<cfg.n_cells;++i){
+                int im=(i-1+cfg.n_cells)%cfg.n_cells, ip=(i+1)%cfg.n_cells;
+                double dL=u0[i]-u0[im], dR=u0[ip]-u0[i];
+                if(dL*dR<=0) continue;  // пропуск экстремумов
+                
+                double x_left = cfg.x_min + i*dx;
+                double x_right = x_left + dx;
+                double x_i = (x_left + x_right)/2.0;  // центр ячейки
+                
+                for(int k=0; k<=N_POINTS; ++k){
+                    double x = x_left + k*(x_right-x_left)/N_POINTS;
+                    // p(x) = u_i + s_i*(x-x_i)/h
+                    double p = u0[i] + r.s[i]*(x - x_i)/dx;
+                    double u = std::sin(2*PI*x);
+                    emax = std::max(emax, std::fabs(p - u));
+                }
+            }
+            out.l1=emax; out.slopes=r.s; out.passes=r.passes; out.u_scalar=u0;
+            out.time_s=std::chrono::duration<double>(std::chrono::high_resolution_clock::now()-t0).count();
+            out.steps=0; return out;
+        }
+        // перенос: C=0.5, 5 периодов
+        double C=0.5, dt=C*dx/cfg.adv_a, tout=5.0*(cfg.x_max-cfg.x_min)/cfg.adv_a;
+        double t=0; int st=0;
+        while(t<tout-1e-12){ adv.step(dt); t+=dt; ++st; }
+        out.u_scalar=adv.getSolution(); out.slopes=adv.getSlopes(); out.passes=adv.getPasses();
+        auto e5=exact_avg(t); double err=0;
+        for(int i=0;i<cfg.n_cells;++i) err+=std::fabs(out.u_scalar[i]-e5[i]);
+        out.l1=err/cfg.n_cells;
+        double tv1=0; for(int i=1;i<cfg.n_cells;++i) tv1+=std::fabs(out.u_scalar[i]-out.u_scalar[i-1]);
+        out.tv_growth=tv1-tv0; out.tv_num=tv1; out.tv_exact=tv0; out.steps=st;
+        out.time_s=std::chrono::duration<double>(std::chrono::high_resolution_clock::now()-t0).count();
+        return out;
+    }
     const double dx = (cfg.x_max - cfg.x_min) / cfg.n_cells;
 
     auto scheme = createScheme(cfg.scheme_name);
+    if (cfg.scheme_name=="semenov") {
+        if(auto* s=dynamic_cast<SemenovScheme*>(scheme.get())) s->setReconMode(cfg.recon_mode);
+    }
     if (cfg.scheme_name == "eno3") {
         if (auto* e = dynamic_cast<ENO3Scheme*>(scheme.get()))
             e->setReconVars(parse_recon_vars(cfg.recon_vars));

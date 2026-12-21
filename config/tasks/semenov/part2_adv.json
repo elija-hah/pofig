@@ -1,0 +1,21 @@
+{
+  "task": "semenov_adv",
+  "output_mode": "flat_csv",
+  "output_dir": "output/semenov/part2_adv",
+  "metrics_csv": "metrics.csv",
+  "tests": ["adv_step", "adv_sin2"],
+  "schemes": ["advection"],
+  "recon_mode": [
+    "godunov",
+    "minmod",
+    "vanleer",
+    "semenov_s0",
+    "semenov_mm",
+    "semenov_vl",
+    "semenov_sim"
+  ],
+  "N": [100, 400],
+  "CFL": [0.5],
+  "save_solutions": "N=100",
+  "save_exact": false
+}

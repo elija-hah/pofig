@@ -1,0 +1,2 @@
+{ "name":"recon_sin","domain":[0,1],"initial_type":"recon_sin","profile":"sin",
+  "adv_a":1.0,"boundary":"periodic","gamma":1.4,"tout":0 }

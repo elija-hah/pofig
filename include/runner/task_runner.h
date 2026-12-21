@@ -18,12 +18,14 @@ struct TaskConfig {
     int  exact_quadrature = 16;
     std::string recon_vars = "characteristic";
     std::string riemann_solver = "exact";
-    struct Run { std::string test, scheme; int N; double CFL; int snapshot_every; };
+    struct Run { std::string test, scheme, recon_mode; int N; double CFL; int snapshot_every; };
     std::vector<Run> runs;
     std::string dt_mode = "cfl";
+    std::vector<std::string> recon_mode = {"minmod"};
 
 
 };
+
 
 TaskConfig readTaskConfig(const std::string& file);
 int runTask(const TaskConfig& task, const std::string& config_root);
