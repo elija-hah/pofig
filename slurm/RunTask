@@ -1,0 +1,10 @@
+#!/bin/bash
+#SBATCH --job-name=run_task
+#SBATCH --nodes=1
+#SBATCH --tasks-per-node=1
+#SBATCH --time=00:10:00
+#SBATCH --output=./stdout/slurm-%j.out
+
+# Путь к конфигу передаётся как $1 при вызове:
+#   sbatch --job-name=eno_p1 slurm/RunTask config/tasks/eno/part1_smooth.json
+./build/run_task "$1"

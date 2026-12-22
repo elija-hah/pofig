@@ -1,0 +1,46 @@
+#!/bin/bash
+# Запуск: bash slurm/rAll
+# Порядок: build → tests → все задания → сводка
+
+mkdir -p ./stdout
+
+# --- 0. Сборка ---
+jid_build=$(sbatch --parsable slurm/build.sh)
+echo "[build]   job $jid_build"
+
+# --- 1. Точный решатель ---
+jid_exact=$(sbatch --parsable --dependency=afterok:$jid_build slurm/exact.sh)
+echo "[exact]   job $jid_exact"
+
+# --- 2. 15а (все части) ---
+jid_15a2=$(sbatch --parsable --dependency=afterok:$jid_build slurm/15a_p2.sh)
+jid_15a3=$(sbatch --parsable --dependency=afterok:$jid_build slurm/15a_p3.sh)
+jid_15a4=$(sbatch --parsable --dependency=afterok:$jid_build slurm/15a_p4.sh)
+echo "[15a]     jobs $jid_15a2 $jid_15a3 $jid_15a4"
+
+# --- 3. ENO-3 ---
+jid_eno=$(sbatch --parsable --dependency=afterok:$jid_build slurm/eno-3.sh)
+echo "[eno]     job $jid_eno"
+
+# --- 4. WENO-5 ---
+jid_weno=$(sbatch --parsable --dependency=afterok:$jid_build slurm/weno-5.sh)
+echo "[weno]    job $jid_weno"
+
+# --- 5. Семёнов ---
+jid_sem=$(sbatch --parsable --dependency=afterok:$jid_build slurm/semenov.sh)
+echo "[semenov] job $jid_sem"
+
+# --- 6. Мак-Кормак ---
+jid_mc=$(sbatch --parsable --dependency=afterok:$jid_build slurm/maccormack.sh)
+echo "[mccormack] job $jid_mc"
+
+# --- 7. Сводная таблица (ждёт ВСЕ) ---
+jid_post=$(sbatch --parsable \
+    --dependency=afterok:$jid_exact:$jid_15a2:$jid_15a3:$jid_15a4:$jid_eno:$jid_weno:$jid_sem:$jid_mc \
+    slurm/postprocess.sh)
+
+echo "[post]    job $jid_post"
+
+echo ""
+echo "Все задачи отправлены. Мониторинг:"
+squeue -u $USER -o "%.8i %.9P %.15j %.8T %.10M %.6D %.20E"
