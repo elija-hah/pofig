@@ -6,4 +6,4 @@
 #SBATCH --time=00:10:00
 #SBATCH --output=./stdout/slurm-%j.out
 
-srun python3 scripts/eno/run_all.py
+srun --mpi=none python3 scripts/eno/run_all.py

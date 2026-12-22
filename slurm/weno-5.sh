@@ -3,7 +3,7 @@
 #SBATCH --job-name=weno5
 #SBATCH --nodes=1
 #SBATCH --tasks-per-node=1
-#SBATCH --time=00:10:00
+#SBATCH --time=00:20:00
 #SBATCH --output=./stdout/slurm-%j.out
 
-srun python3 scripts/weno/run_all.py
+srun --mpi=none python3 scripts/weno/run_all.py

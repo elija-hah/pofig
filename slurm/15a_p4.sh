@@ -6,4 +6,4 @@
 #SBATCH --time=00:10:00
 #SBATCH --output=./stdout/slurm-%j.out
 
-srun python3 scripts/15a/part4/run_all.py
+srun --mpi=none python3 scripts/15a/part4/run_all.py
