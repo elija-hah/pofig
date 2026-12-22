@@ -63,6 +63,19 @@ std::vector<PrimitiveVars> generateInitialData(const RunConfig& cfg) {
 // Ветка 1: advection (только recon_sin)
 // ============================================================================
 
+static std::string map_recon_to_scheme(const std::string& mode) {
+    if (mode == "godunov")     return "upwind";
+    if (mode == "minmod")      return "tvd_minmod";
+    if (mode == "vanleer")     return "tvd_vanleer";
+    if (mode == "semenov_s0")  return "upwind";
+    if (mode == "semenov_mm")  return "tvd_minmod";
+    if (mode == "semenov_vl")  return "tvd_vanleer";
+    if (mode == "semenov_sim") return "tvd_minmod";
+    return "upwind"; // fallback
+}
+
+static void runLinearAdvection(const RunConfig& cfg, RunResult& out);
+
 static void runAdvectionReconSin(const RunConfig& cfg, RunResult& out) {
     const double dx = (cfg.x_max - cfg.x_min) / cfg.n_cells;
     const double PI = 3.14159265358979323846;
@@ -135,9 +148,74 @@ static void runAdvectionReconSin(const RunConfig& cfg, RunResult& out) {
         out.u_scalar = u0;
         out.time_s = std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - t0).count();
         out.steps = 0;
+    } else if (cfg.initial_type == "adv" || cfg.initial_type == "adv_step" || cfg.initial_type == "adv_sin2") {
+        // adv-тесты: AdvectionScheme с предельной реконструкцией Семёнова
+        const double PI = 3.14159265358979323846;
+        const double a = cfg.adv_a;
+        const double dx = (cfg.x_max - cfg.x_min) / cfg.n_cells;
+
+        auto u0f = [&](double x) {
+            double y = std::fmod(x - cfg.x_min, 1.0);
+            if (y < 0) y += 1.0;
+            if (y > 0.1 && y < 0.3) return 1.0;
+            if (y >= 0.45 && y <= 0.95) {
+                double s = std::sin(PI * (y - 0.45) / 0.5);
+                return s * s;
+            }
+            return 0.0;
+        };
+
+        std::vector<double> u0(cfg.n_cells);
+        for (int i = 0; i < cfg.n_cells; ++i)
+            u0[i] = cellAverage(u0f, cfg.x_min + i * dx, cfg.x_min + (i + 1) * dx, 200);
+
+        AdvectionScheme adv;
+        adv.initialize(cfg.n_cells, a, cfg.x_min, cfg.x_max);
+        adv.setBoundaryType(cfg.boundary);
+        adv.setReconMode(cfg.recon_mode);
+        adv.setInitialData(u0);
+
+        auto t0 = std::chrono::high_resolution_clock::now();
+        double dt = cfg.cfl * dx / std::fabs(a), t = 0.0;
+        int st = 0;
+        double tv_prev = computeTVScalar(u0), tvg = 0.0;
+
+        while (t < cfg.tout - 1e-12) {
+            if (t + dt > cfg.tout) dt = cfg.tout - t;
+            adv.step(dt);
+            t += dt;
+            ++st;
+            double tv = computeTVScalar(adv.getSolution());
+            tvg = std::max(tvg, tv - tv_prev);
+            tv_prev = tv;
+        }
+
+        out.u_scalar = adv.getSolution();
+        out.tv_growth = tvg;
+        out.steps = st;
+
+        auto uex = [&](double x) { return u0f(x - a * cfg.tout); };
+        std::vector<double> e(cfg.n_cells);
+        for (int i = 0; i < cfg.n_cells; ++i)
+            e[i] = cellAverage(uex, cfg.x_min + i * dx, cfg.x_min + (i + 1) * dx, 200);
+
+        std::vector<char> m1(cfg.n_cells), m2(cfg.n_cells);
+        for (int i = 0; i < cfg.n_cells; ++i) {
+            double xc = cfg.x_min + (i + 0.5) * dx;
+            m1[i] = (xc < 0.4);
+            m2[i] = (xc > 0.4);
+        }
+        out.l1 = computeL1Masked(out.u_scalar, e, m1, dx);
+        out.linf = computeLinfMasked(out.u_scalar, e, m1);
+        out.l1_sin2 = computeL1Masked(out.u_scalar, e, m2, dx);
+        out.linf_sin2 = computeLinfMasked(out.u_scalar, e, m2);
+
+        out.time_s = std::chrono::duration<double>(
+            std::chrono::high_resolution_clock::now() - t0).count();
+        return;
     } else {
         out.crashed = true;
-        out.error = "advection поддерживает только initial_type=recon_sin";
+        out.error = "advection: неизвестный initial_type=" + cfg.initial_type;
     }
 }
 

@@ -3,7 +3,7 @@
   "output_mode": "flat_csv",
   "output_dir": "output/semenov/part2_adv",
   "metrics_csv": "metrics.csv",
-  "tests": ["adv_step", "adv_sin2"],
+  "tests": ["adv"],
   "schemes": ["advection"],
   "recon_mode": [
     "godunov",

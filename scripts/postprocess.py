@@ -41,6 +41,7 @@ def collect_rows():
         for _, r in df.iterrows():
             sch = str(r["scheme"]); rm = str(r.get("recon_mode",""))
             if sch == "advection" and rm in ("godunov","minmod","vanleer"):
+                sch = rm
                 sch = "lin_" + rm
             rows.append({
                 "scheme": sname(sch),

@@ -70,13 +70,19 @@ static RunConfig buildRunConfig(const json& t, const std::string& scheme,
         c.u_const = t.value("u_const", 1.0);
         c.p_const = t.value("p_const", 1.0);
         c.W_L = {1,0,1}; c.W_R = {1,0,1};
-    } else if (c.initial_type == "recon_sin" || c.initial_type == "adv_step" ||
-               c.initial_type == "adv_sin2" || c.initial_type == "adv") {   // ← добавить "adv"
+    } else if (c.initial_type == "recon_sin") {
         c.adv_a   = t.value("adv_a", 1.0);
         c.profile = t.value("profile", "sin");
         c.x0      = t.value("x0", 0.5);
         c.W_L = {1,0,1}; c.W_R = {1,0,1};
-    } else if (c.initial_type == "lin_sine" || c.initial_type == "hopf") {  // <-- НОВОЕ
+    } else if (c.initial_type == "adv" || c.initial_type == "adv_step" || c.initial_type == "adv_sin2") {
+        c.initial_type = "adv";   // ← нормализация: профиль строится по "adv"
+        c.adv_a   = t.value("adv_a", 1.0);
+        c.profile = t.value("profile", "sin");
+        c.x0      = t.value("x0", 0.5);
+        c.W_L = {1,0,1}; c.W_R = {1,0,1};
+    }
+     else if (c.initial_type == "lin_sine" || c.initial_type == "hopf") {  // <-- НОВОЕ
         c.W_L = {1,0,1}; c.W_R = {1,0,1};  // заглушка, в скалярной ветке не используется
     } else {
         if (!t.contains("W_L") || !t.contains("W_R"))
@@ -321,6 +327,7 @@ int runTask(const TaskConfig& task, const std::string& config_root) {
                     << r.recon_time << "," << r.riemann_time << ","
                     << csv_quote(r.error) << "," << flux << "," << rc.tout << "\n";
             };
+            
             if (j.test == "adv") {
                 writeRow("adv_step",  r.l1,     r.linf);
                 writeRow("adv_sin2",  r.l1_sin2, r.linf_sin2);
