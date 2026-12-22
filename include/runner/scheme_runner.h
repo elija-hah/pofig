@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "core/variables.h"
+#include "scheme/maccormack_scalar.h"
 
 // Конфиг ОДНОГО прогона: физика + параметры схемы.
 struct RunConfig {
@@ -34,6 +35,9 @@ struct RunConfig {
     std::string recon_vars = "characteristic"; // "characteristic" | "conservative" | "primitive"
     //для WENO
     std::string dt_mode = "cfl";  // "cfl" | "dx53"
+    // для Мак-Кормака:
+    double macc_kappa = 0.0;
+    bool   macc_alternate = false;
     std::string recon_mode = "minmod";   // godunov|minmod|vanleer|semenov_s0|semenov_mm|semenov_vl|semenov_sim
     double adv_a = 1.0;                  // скорость переноса (скалярные тесты)
     std::string profile = "sin";         // sin|step|sin_step
@@ -47,6 +51,7 @@ struct RunResult {
     std::string error;                  // НОВОЕ: текст ошибки (пусто если нет)
 
     double l1 = std::nan("");
+    double linf = std::nan("");
     double tv_plus = std::nan("");
     double tv_num = std::nan("");
     double tv_exact = std::nan("");
@@ -87,6 +92,9 @@ struct RunResult {
     int passes = 0;
     std::vector<double> u_scalar;        // скалярное решение
     double tv_growth = std::nan("");
+    double mass0 = 0.0, mass1 = 0.0;
+    double mom0  = 0.0, mom1  = 0.0;
+    double energy0 = 0.0, energy1 = 0.0;
 
     // Преобразование в map для удобной записи в CSV/JSON
     std::map<std::string, double> asMetrics() const;

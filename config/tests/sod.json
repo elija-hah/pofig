@@ -10,5 +10,6 @@
   "W_R": {"rho": 0.125, "u": 0.0, "p": 0.1},
   "tout": 0.25,
   "newton_max_iter": 1000,
-  "newton_tol": 1e-6
+  "newton_tol": 1e-6,
+  "macc_kappa": 1.0
 }

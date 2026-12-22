@@ -1,0 +1,8 @@
+{
+  "name": "lin_sine",
+  "domain": [0.0, 1.0],
+  "initial_type": "lin_sine",
+  "boundary": "periodic",
+  "gamma": 1.4,
+  "tout": 1.0
+}

@@ -1,4 +1,4 @@
 { "task":"semenov_gas","output_mode":"flat_csv","output_dir":"output/semenov/part3_gas",
-  "tests":["toro1_lec","toro2_lec","toro3_lec","toro4_lec","toro5_lec","toro1"],
+  "tests":["toro1_lec","toro2_lec","toro3_lec","toro4_lec","toro5_lec","sod"],
   "schemes":["semenov","godunov_kolgan","godunov_kolgan_rodionov"],"recon_mode":"semenov_mm",
   "riemann_solver":"exact","N":[100,200],"CFL":[0.4],"save_solutions":"N=100","save_exact":true }

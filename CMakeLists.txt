@@ -49,6 +49,8 @@ set(SCHEME_SOURCES
     src/scheme/reconstruction_semenov.cpp
     src/scheme/advection_scheme.cpp
     src/scheme/semenov_scheme.cpp
+    src/scheme/maccormack_scheme.cpp
+    src/scheme/maccormack_scalar.cpp
 )
 
 # --- Создаём статическую библиотеку ядра (prac15 + схемы) ---
@@ -56,25 +58,28 @@ add_library(gas_core STATIC ${CORE_SOURCES} ${SCHEME_SOURCES})
 target_include_directories(gas_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(gas_core PUBLIC nlohmann_json::nlohmann_json)
 
-# --- Флаги компиляции ---
+# --- Флаги компиляции (для всех таргетов, требование 1.2: сборка без предупреждений) ---
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(gas_core PRIVATE -Wall -Wextra -Wpedantic)
-    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-        target_compile_options(gas_core PRIVATE -g -O0)
-    else()
-        target_compile_options(gas_core PRIVATE -O3 -DNDEBUG)
-    endif()
+    add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    add_compile_options(-g -O0)
+else()
+    add_compile_options(-O3 -DNDEBUG)
+endif()
+
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
 # === prac15 (не трогаем) ===
 
 # --- Исполняемый файл для тестов Торо (точное решение) ---
 add_executable(run_toro tests/run_toro.cpp)
-target_link_libraries(run_toro PRIVATE gas_core gtest_main)
+target_link_libraries(run_toro PRIVATE gas_core gas_runner gtest_main)
 
-# Регистрация тестов для запуска одной командой ctest
 enable_testing()
-add_test(NAME toro_all COMMAND run_toro)
 include(GoogleTest)
 gtest_discover_tests(run_toro)
 

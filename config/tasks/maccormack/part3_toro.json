@@ -1,0 +1,10 @@
+{
+  "task": "macc_toro", "output_mode": "flat_csv",
+  "output_dir": "output/maccormack/part3_toro", "metrics_csv": "metrics.csv",
+  "tests": ["toro1_lec","toro2_lec","toro3_lec","toro4_lec","toro5_lec"],
+  "schemes": ["maccormack"],
+  "N": [200], "CFL": [0.8],
+  "cfl_by_test": {"toro1_lec":[0.8],"toro2_lec":[0.2],"toro3_lec":[0.4],"toro4_lec":[0.8],"toro5_lec":[0.8]},
+  "macc_kappa": [1.0],
+  "save_solutions": "N=200", "save_exact": true
+}

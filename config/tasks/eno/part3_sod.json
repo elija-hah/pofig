@@ -3,7 +3,7 @@
   "output_mode": "flat_csv",
   "output_dir": "output/eno/part3_sod",
   "metrics_csv": "metrics.csv",
-  "tests": ["toro1"],
+  "tests": ["sod"],
   "schemes": ["eno3", "godunov_kolgan_rodionov"],
   "riemann_solver": "hllc",
   "recon_vars": "characteristic",

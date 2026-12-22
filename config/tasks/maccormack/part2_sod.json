@@ -1,0 +1,8 @@
+{
+  "task": "macc_sod", "output_mode": "flat_csv",
+  "output_dir": "output/maccormack/part2_sod", "metrics_csv": "metrics.csv",
+  "tests": ["sod"], "schemes": ["maccormack"],
+  "N": [200], "CFL": [0.8],
+  "macc_kappa": [0.0, 0.5, 1.0, 2.0],
+  "save_solutions": "all", "save_exact": true
+}
