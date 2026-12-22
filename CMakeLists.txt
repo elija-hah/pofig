@@ -49,7 +49,6 @@ set(SCHEME_SOURCES
     src/scheme/reconstruction_semenov.cpp
     src/scheme/advection_scheme.cpp
     src/scheme/semenov_scheme.cpp
-    src/scheme/cross_scheme.cpp
     src/scheme/maccormack_scheme.cpp
     src/scheme/maccormack_scalar.cpp
 )
