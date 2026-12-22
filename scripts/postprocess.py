@@ -37,12 +37,15 @@ def collect_rows():
     rows = []
     for m in sorted(glob.glob(str(OUT / "**" / "metrics.csv"), recursive=True)):
         df = pd.read_csv(m)
-        if "l1" not in df.columns: continue          # не наш формат
+        if "l1" not in df.columns: continue
         for _, r in df.iterrows():
+            sch = str(r["scheme"]); rm = str(r.get("recon_mode",""))
+            if sch == "advection" and rm in ("godunov","minmod","vanleer"):
+                sch = "lin_" + rm
             rows.append({
-                "scheme": sname(r["scheme"]),
-                "flux":   str(r.get("flux","none")),
-                "test":   tname(r["test"]),
+                "scheme": sname(sch),
+                "flux": str(r.get("flux","none")),
+                "test": tname(r["test"]),
                 "N": int(r["N"]), "CFL": r["CFL"],
                 "t_end": r.get("t_end", np.nan),
                 "L1": r["l1"], "Linf": r.get("linf", np.nan),

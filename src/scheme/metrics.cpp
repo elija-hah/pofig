@@ -2,6 +2,7 @@
 #include "riemann/wave_sampling.h"
 #include <cmath>
 #include <vector>
+#include <functional>
 
 std::vector<double> computeExactAveraged(
     const ExactRiemannSolver& exact_solver,
@@ -94,7 +95,6 @@ bool hasMetric(const std::vector<std::string>& metrics, const std::string& name)
     return false;
 }
 
-// CHECK: METRICS_LINF
 double computeLinfFromAveraged(const std::vector<PrimitiveVars>& numerical,
                                const std::vector<double>& exact_averaged) {
     if (numerical.empty() || numerical.size() != exact_averaged.size()) return 0.0;
@@ -111,4 +111,29 @@ double computeLinfScalar(const std::vector<double>& numerical,
     for (size_t i = 0; i < numerical.size(); ++i)
         e = std::max(e, std::abs(numerical[i] - exact[i]));
     return e;
+}
+
+double cellAverage(const std::function<double(double)>& f, double xl, double xr, int nq) {
+    double h = (xr - xl) / nq, s = 0.0;
+    for (int q = 0; q < nq; ++q) s += f(xl + (q + 0.5) * h);
+    return s / nq;
+}
+
+double computeL1Masked(const std::vector<double>& u, const std::vector<double>& e,
+                       const std::vector<char>& mask, double dx) {
+    double s = 0.0;
+    for (size_t i = 0; i < u.size(); ++i) if (mask[i]) s += std::fabs(u[i] - e[i]);
+    return s * dx;
+}
+double computeLinfMasked(const std::vector<double>& u, const std::vector<double>& e,
+                         const std::vector<char>& mask) {
+    double s = 0.0;
+    for (size_t i = 0; i < u.size(); ++i) if (mask[i]) s = std::max(s, std::fabs(u[i] - e[i]));
+    return s;
+}
+double computeTVScalar(const std::vector<double>& u) {
+    int N = (int)u.size(); if (N < 2) return 0.0;
+    double tv = 0.0;
+    for (int i = 0; i < N; ++i) tv += std::fabs(u[(i + 1) % N] - u[i]);
+    return tv;
 }

@@ -31,6 +31,9 @@ set(CORE_SOURCES
     src/riemann/flux.cpp
     src/riemann/solver_factory.cpp
     src/riemann/hllc_solver.cpp
+    src/riemann/hll.cpp
+    src/riemann/roe.cpp
+    src/riemann/osher.cpp
 )
 
 # --- Исходные файлы схем (разностные схемы) ---
@@ -51,6 +54,7 @@ set(SCHEME_SOURCES
     src/scheme/semenov_scheme.cpp
     src/scheme/maccormack_scheme.cpp
     src/scheme/maccormack_scalar.cpp
+    src/scheme/linear_advection.cpp
 )
 
 # --- Создаём статическую библиотеку ядра (prac15 + схемы) ---

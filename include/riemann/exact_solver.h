@@ -34,6 +34,10 @@ public:
                                    double gamma,
                                    const RiemannResult& res,
                                    int n = 500) const;
+    void setNewtonParams(int max_iter, double tol) override {
+        setMaxIterations(max_iter);
+        setTolerance(tol);
+    }
 
 private:
     // Параметры метода Ньютона (значения по умолчанию)

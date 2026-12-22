@@ -12,14 +12,17 @@ echo "=== 2. ctest (п.1.8) ==="
 ctest --test-dir build --output-on-failure
 
 echo "=== 3. Расчёты обязательной части (существующие run_all.py) ==="
-# exact-решатель (раздел 4)
-[ -f scripts/exact/plot_exact.py ] && python3 scripts/exact/plot_exact.py || true
+# Решатели Римана (раздел 4)
+[ -f scripts/riemann/run_all.py ] && python3 scripts/riemann/run_all.py || true
 # 15a (ГК/ГКР: порядок, CFL, сравнение схем) — разделы 5,6
 for p in part2 part3 part4; do
   [ -f scripts/15a/$p/run_all.py ] && python3 scripts/15a/$p/run_all.py || true
 done
 # D3.1/D3.2 ENO-3, WENO-5 (раздел 5, hw)
 for t in eno weno semenov maccormack; do
+  [ -f scripts/$t/run_all.py ] && python3 scripts/$t/run_all.py || true
+done
+for t in linear eno weno semenov maccormack; do
   [ -f scripts/$t/run_all.py ] && python3 scripts/$t/run_all.py || true
 done
 

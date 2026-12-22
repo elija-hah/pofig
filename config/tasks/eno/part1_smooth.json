@@ -6,7 +6,7 @@
   "metrics_csv": "metrics.csv",
   "tests": ["smooth_entropy"],
   "schemes": ["eno3"],
-  "riemann_solver": "hllc",
+  "riemann_solver": "exact",
   "N": [20, 40, 80, 160],
   "CFL": [0.4],
   "save_solutions": "all",

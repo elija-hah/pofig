@@ -6,7 +6,7 @@
   "metrics_csv": "metrics.csv",
   "tests": ["smooth_entropy", "toro1_lec", "toro2_lec", "toro3_lec", "toro4_lec", "toro5_lec"],
   "schemes": ["eno3", "weno5"],
-  "riemann_solver": "hllc",
+  "riemann_solver": "exact",
   "recon_vars": "characteristic",
   "dt_mode": "cfl",
   "cfl_by_scheme": {

@@ -5,7 +5,7 @@
   "metrics_csv": "metrics.csv",
   "tests": ["toro3_lec", "toro4_lec"],
   "schemes": ["eno3"],
-  "riemann_solver": "hllc",
+  "riemann_solver": "exact",
   "recon_vars": "conservative",
   "N": [100, 200],
   "CFL": [0.4],

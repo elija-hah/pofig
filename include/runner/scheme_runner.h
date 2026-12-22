@@ -41,6 +41,9 @@ struct RunConfig {
     std::string recon_mode = "minmod";   // godunov|minmod|vanleer|semenov_s0|semenov_mm|semenov_vl|semenov_sim
     double adv_a = 1.0;                  // скорость переноса (скалярные тесты)
     std::string profile = "sin";         // sin|step|sin_step
+    
+    int    cfl_startup_steps = 0;
+    double cfl_startup = 0.2;
 };
 
 // Результат ОДНОГО прогона. Ничего не знает о файлах.
@@ -95,6 +98,9 @@ struct RunResult {
     double mass0 = 0.0, mass1 = 0.0;
     double mom0  = 0.0, mom1  = 0.0;
     double energy0 = 0.0, energy1 = 0.0;
+
+    double l1_sin2 = std::nan("");   // adv_sin2 (маска x>0.4), только для initial_type=="adv"
+    double linf_sin2 = std::nan("");
 
     // Преобразование в map для удобной записи в CSV/JSON
     std::map<std::string, double> asMetrics() const;

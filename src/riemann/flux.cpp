@@ -6,6 +6,8 @@ ConservativeVars riemannFlux(const PrimitiveVars& W_L,
                              const PrimitiveVars& W_R,
                              const RiemannResult& res,
                              double gamma) {
+    if (res.flux_ready) return res.flux;
+    
     // 1. Состояние на грани (S = 0)
     PrimitiveVars W0 = sampleSolution(0.0, W_L, W_R, res, gamma);
 
