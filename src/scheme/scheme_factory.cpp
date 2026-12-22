@@ -5,7 +5,6 @@
 #include "scheme/eno3_scheme.h"
 #include "scheme/weno5_scheme.h"
 #include "scheme/semenov_scheme.h"
-#include "scheme/cross_scheme.h"
 #include <stdexcept>
 
 std::unique_ptr<IScheme> createScheme(const std::string& name) {
@@ -21,8 +20,6 @@ std::unique_ptr<IScheme> createScheme(const std::string& name) {
         return std::make_unique<WENO5Scheme>();
     } else if (name == "semenov") {
         return std::make_unique<SemenovScheme>();
-    } else if (name == "cross") {
-        return std::make_unique<CrossScheme>();
     }
     
     throw std::runtime_error("Неизвестная схема: " + name);
