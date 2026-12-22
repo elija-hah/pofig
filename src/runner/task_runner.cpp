@@ -81,12 +81,10 @@ static RunConfig buildRunConfig(const json& t, const std::string& scheme,
         c.W_L = {t["W_L"]["rho"], t["W_L"]["u"], t["W_L"]["p"]};
         c.W_R = {t["W_R"]["rho"], t["W_R"]["u"], t["W_R"]["p"]};
     }
+
     c.newton_max_iter = t.value("newton_max_iter", 1000);
     c.newton_tol      = t.value("newton_tol", 1e-6);
-
-    c.recon_vars      = t.value("recon_vars", "characteristic");
     c.dt_mode = t.value("dt_mode", "cfl");
-    c.riemann_solver  = t.value("riemann_solver", "exact");
     c.adv_a      = t.value("adv_a",1.0);
     c.profile    = t.value("profile","sin");
     c.macc_alternate= t.value("macc_alternate", false);
@@ -177,20 +175,8 @@ static json metricsJson(const RunResult& r) {
         {"flux_calls", r.flux_calls}, {"steps", r.steps}, {"time_s", r.time_s}
     };
 }
-
-TaskConfig readTaskConfig(const std::string& file) {
-    std::ifstream f(file);
-    if (!f) throw std::runtime_error("Не удалось открыть: " + file);
-    json j; f >> j;
-    TaskConfig t;
-    t.task = j.value("task", "task");
-    t.output_dir = j["output_dir"];
-    t.metrics_csv = j.value("metrics_csv", "metrics.csv");
-    t.output_mode = j.value("output_mode", "flat_csv");
-    t.tests   = j.value("tests",   std::vector<std::string>{});
-    t.schemes = j.value("schemes", std::vector<std::string>{});
-    t.N       = j.value("N",       std::vector<int>{});
-    t.CFL     = j.value("CFL",     std::vector<double>{});
+// CHECK: INPUT_OPTIONS
+static void applyInputOptions(TaskConfig& t, const json& j) {
     if (j.contains("cfl_by_scheme"))
         for (auto& [k, v] : j["cfl_by_scheme"].items())
             t.cfl_by_scheme[k] = v.get<std::vector<double>>();
@@ -201,23 +187,39 @@ TaskConfig readTaskConfig(const std::string& file) {
         if (j["macc_kappa"].is_number()) t.macc_kappa = { j["macc_kappa"].get<double>() };
         else t.macc_kappa = j["macc_kappa"].get<std::vector<double>>();
     } else t.macc_kappa = {1.0};
-    t.macc_alternate = j.value("macc_alternate", false);
-    t.save_solutions = j.value("save_solutions", "none");
-    t.save_exact     = j.value("save_exact", false);
-    t.exact_quadrature = j.value("exact_quadrature", 16);
-    if (j.contains("runs"))
-        for (auto& r : j["runs"])
-            t.runs.push_back({r["test"], r["scheme"], r.value("recon_mode","minmod"),
-                              r["N"], r["CFL"], r.value("snapshot_every",0),
-                              r.value("macc_kappa",1.0)});
     t.recon_vars = j.value("recon_vars", "characteristic");
     if (j.contains("recon_mode")) {
         if (j["recon_mode"].is_string()) t.recon_mode = { j["recon_mode"].get<std::string>() };
         else t.recon_mode = j["recon_mode"].get<std::vector<std::string>>();
     } else t.recon_mode = {"minmod"};
-    t.macc_alternate = j.value("macc_alternate", false);
-    t.dt_mode = j.value("dt_mode", "cfl");
-    t.riemann_solver = j.value("riemann_solver", "exact");
+    t.macc_alternate   = j.value("macc_alternate", false);
+    t.save_solutions   = j.value("save_solutions", "none");
+    t.save_exact       = j.value("save_exact", false);
+    t.exact_quadrature = j.value("exact_quadrature", 16);
+    t.dt_mode          = j.value("dt_mode", "cfl");
+    t.riemann_solver   = j.value("riemann_solver", "exact");
+}
+
+// CHECK: INPUT_PARSE
+TaskConfig readTaskConfig(const std::string& file) {
+    std::ifstream f(file);
+    if (!f) throw std::runtime_error("Не удалось открыть: " + file);
+    json j; f >> j;
+    TaskConfig t;
+    t.task        = j.value("task", "task");
+    t.output_dir  = j["output_dir"];
+    t.metrics_csv = j.value("metrics_csv", "metrics.csv");
+    t.output_mode = j.value("output_mode", "flat_csv");
+    t.tests   = j.value("tests",   std::vector<std::string>{});
+    t.schemes = j.value("schemes", std::vector<std::string>{});
+    t.N       = j.value("N",       std::vector<int>{});
+    t.CFL     = j.value("CFL",     std::vector<double>{});
+    if (j.contains("runs"))
+        for (auto& r : j["runs"])
+            t.runs.push_back({r["test"], r["scheme"], r.value("recon_mode","minmod"),
+                              r["N"], r["CFL"], r.value("snapshot_every",0),
+                              r.value("macc_kappa",1.0)});
+    applyInputOptions(t, j);
     return t;
 }
 
@@ -227,8 +229,8 @@ int runTask(const TaskConfig& task, const std::string& config_root) {
     std::ofstream csv;
     if (task.output_mode == "flat_csv") {
         csv.open(task.output_dir + "/" + task.metrics_csv);
-        csv << "test,scheme,recon_mode,N,CFL,macc_kappa,crashed,l1,tv_growth,passes,tv_plus,tv_exact,positivity_fixes,"
-           "riemann_calls,flux_calls,steps,time_s,recon_time,riemann_time,error\n";
+        csv << "test,scheme,recon_mode,N,CFL,macc_kappa,crashed,l1,linf,tv_growth,passes,tv_plus,tv_exact,positivity_fixes,"
+            "riemann_calls,flux_calls,steps,time_s,recon_time,riemann_time,error,flux,t_end\n";
     }
 
     struct Job { std::string test, scheme, recon_mode; int N; double CFL; int snap; double kappa; };
@@ -283,14 +285,17 @@ int runTask(const TaskConfig& task, const std::string& config_root) {
         }
 
         if (task.output_mode == "flat_csv") {
+            bool uses_solver = (j.scheme=="godunov" || j.scheme=="godunov_kolgan" ||
+                                j.scheme=="godunov_kolgan_rodionov" || j.scheme=="semenov" ||
+                                j.scheme=="eno3" || j.scheme=="weno5");
+            std::string flux = uses_solver ? rc.riemann_solver : "none";
             csv << j.test << "," << j.scheme << "," << j.recon_mode << "," << j.N << "," << j.CFL << "," << j.kappa << ","
-            << (r.crashed ? 1 : 0) << "," << r.l1 << "," << r.tv_growth << "," << r.passes << ","
-            << r.tv_plus << "," << r.tv_exact
-            << "," << r.positivity_fixes << "," << r.riemann_calls << ","
-            << r.flux_calls << "," << r.steps << "," << r.time_s << ","
-            << r.recon_time << "," << r.riemann_time << ","
-            << csv_quote(r.error) << "\n";
-            
+                << (r.crashed ? 1 : 0) << "," << r.l1 << "," << r.linf << "," << r.tv_growth << "," << r.passes << ","
+                << r.tv_plus << "," << r.tv_exact
+                << "," << r.positivity_fixes << "," << r.riemann_calls << ","
+                << r.flux_calls << "," << r.steps << "," << r.time_s << ","
+                << r.recon_time << "," << r.riemann_time << ","
+                << csv_quote(r.error) << "," << flux << "," << rc.tout << "\n";
         } else {
             per_test_metrics[j.test][j.scheme] = metricsJson(r);
         }
@@ -311,7 +316,6 @@ int runTask(const TaskConfig& task, const std::string& config_root) {
                 writeSolutionCSV(dir + "/solution.csv", r, rc);
             if (!r.evolution.empty()) writeEvolutionCSV(dir + "/evolution.csv", r);
             writeTemplatesCSV(dir + "/templates.csv", r, rc);
-            writeWeightsCSV(dir + "/weights.csv", r, rc);
             writeWeightsCSV(dir + "/weights.csv", r, rc);
             writeSlopesCSV(dir + "/slopes.csv", r, rc);
         }

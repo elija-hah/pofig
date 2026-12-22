@@ -93,3 +93,22 @@ bool hasMetric(const std::vector<std::string>& metrics, const std::string& name)
     for (const auto& m : metrics) if (m == name) return true;
     return false;
 }
+
+// CHECK: METRICS_LINF
+double computeLinfFromAveraged(const std::vector<PrimitiveVars>& numerical,
+                               const std::vector<double>& exact_averaged) {
+    if (numerical.empty() || numerical.size() != exact_averaged.size()) return 0.0;
+    double e = 0.0;
+    for (size_t i = 0; i < numerical.size(); ++i)
+        e = std::max(e, std::abs(numerical[i].rho - exact_averaged[i]));
+    return e;
+}
+
+double computeLinfScalar(const std::vector<double>& numerical,
+                         const std::vector<double>& exact) {
+    if (numerical.empty() || numerical.size() != exact.size()) return 0.0;
+    double e = 0.0;
+    for (size_t i = 0; i < numerical.size(); ++i)
+        e = std::max(e, std::abs(numerical[i] - exact[i]));
+    return e;
+}

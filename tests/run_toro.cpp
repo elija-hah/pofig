@@ -3,6 +3,7 @@
 #include <cmath>
 #include <algorithm>
 #include <string>
+#include "runner/scheme_runner.h"
 
 #include "scheme/reconstruction_eno3.h"
 #include "scheme/eno3_scheme.h"
@@ -64,6 +65,7 @@ void checkRelative(double actual, double expected, double rel_tol,
 }
 
 // ===== Тест 1-5: точный решатель на тестах Торо =====
+// CHECK: TEST_CONSERVATION
 TEST(ToroTests, AllFiveTests) {
     ExactRiemannSolver solver;
     double gamma = 1.4;
@@ -107,4 +109,40 @@ TEST(ToroTests, AllFiveTests) {
     }
     
     std::cout << "===============================================================\n";
+}
+
+TEST(Conservation, GasPeriodicSmooth) {
+    // Консервативные схемы на периодических границах сохраняют
+    // массу, импульс и энергию с точностью до накопленного округления.
+    const char* schemes[] = {
+        "godunov", "godunov_kolgan", "godunov_kolgan_rodionov",
+        "eno3", "weno5"
+    };
+    for (const char* s : schemes) {
+        SCOPED_TRACE(std::string("scheme=") + s);
+        RunConfig cfg;
+        cfg.scheme_name   = s;
+        cfg.initial_type  = "smooth";
+        cfg.x_min = 0.0; cfg.x_max = 1.0; cfg.x0 = 0.5;
+        cfg.gamma = 1.4; cfg.tout = 1.0;
+        cfg.n_cells = 100; cfg.cfl = 0.4;
+        cfg.boundary = "periodic";
+        cfg.rho_amp = 0.2; cfg.u_const = 1.0; cfg.p_const = 1.0;
+        cfg.W_L = {1,0,1}; cfg.W_R = {1,0,1};
+        cfg.recon_vars    = "characteristic";
+        cfg.riemann_solver= "exact";
+        cfg.dt_mode       = "cfl";
+        cfg.newton_max_iter = 1000; cfg.newton_tol = 1e-6;
+        cfg.exact_quadrature = 16;
+
+        RunResult r = runOne(cfg);
+
+        ASSERT_FALSE(r.crashed) << r.error;
+        ASSERT_EQ(r.positivity_fixes, 0) << "positivity fixes ломают консервативность";
+
+        auto rel = [](double a, double b){ return std::abs(a-b)/std::max(1.0, std::abs(a)); };
+        EXPECT_LT(rel(r.mass1,   r.mass0),   1e-10) << "масса";
+        EXPECT_LT(rel(r.mom1,    r.mom0),    1e-10) << "импульс";
+        EXPECT_LT(rel(r.energy1, r.energy0), 1e-10) << "энергия";
+    }
 }

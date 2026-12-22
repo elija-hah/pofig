@@ -68,10 +68,12 @@ RunResult runOne(const RunConfig& cfg) {
     if (cfg.scheme_name == "advection") {
         const double dx=(cfg.x_max-cfg.x_min)/cfg.n_cells;
         const double PI=3.14159265358979323846;
+        /*
         auto a_shift=[&](double t){ return cfg.adv_a*t; };
         auto exact_avg=[&](double t){ std::vector<double> e(cfg.n_cells);
             for(int i=0;i<cfg.n_cells;++i){ double xl=cfg.x_min+i*dx, xr=xl+dx;
-                if(cfg.profile=="step"){ double xs=cfg.x0-a_shift(t); // сдвиг ступеньки
+                if(cfg.profile=="step"){
+                    // сдвиг ступеньки
                     double xL=xl-a_shift(t), xR=xr-a_shift(t);
                     double xLm=std::fmod(xL,1.0); if(xLm<0)xLm+=1; double xRm=std::fmod(xR,1.0); if(xRm<0)xRm+=1;
                     // среднее индикатора [0.1,0.35] за период
@@ -82,7 +84,7 @@ RunResult runOne(const RunConfig& cfg) {
                 } else { double pl=2*PI*(xl-t), pr=2*PI*(xr-t);
                     e[i]=(std::cos(pl)-std::cos(pr))/(2*PI*dx); } }
             return e; };
-
+        */
         // начальные средние
         std::vector<double> u0(cfg.n_cells);
         for(int i=0;i<cfg.n_cells;++i){ double xl=cfg.x_min+i*dx, xr=xl+dx;
@@ -133,6 +135,7 @@ RunResult runOne(const RunConfig& cfg) {
                 }
             }
             out.l1=emax; out.slopes=r.s; out.passes=r.passes; out.u_scalar=u0;
+            out.linf = emax;
             out.time_s=std::chrono::duration<double>(std::chrono::high_resolution_clock::now()-t0).count();
             out.steps=0; return out;
         }
@@ -197,7 +200,8 @@ RunResult runOne(const RunConfig& cfg) {
         
         double err=0;
         for(int i=0;i<cfg.n_cells;++i) err+=std::fabs(out.u_scalar[i]-e[i]);
-        out.l1=err/cfg.n_cells;
+        out.l1 = err / cfg.n_cells;
+        out.linf = computeLinfScalar(out.u_scalar, e);   // ← новое
         out.steps=st;
         out.time_s=std::chrono::duration<double>(std::chrono::high_resolution_clock::now()-t0).count();
         return out;
@@ -238,6 +242,12 @@ RunResult runOne(const RunConfig& cfg) {
     scheme->initialize(cfg.n_cells, cfg.gamma, cfg.x_min, cfg.x_max);
     scheme->setBoundaryType(cfg.boundary);
     scheme->setInitialData(generateInitialData(cfg));
+
+    {   // начальные интегралы из согласованного с схемой состояния
+        auto U0 = scheme->getConservativeSolution();
+        for (const auto& c : U0) { out.mass0 += c.rho; out.mom0 += c.rho_u; out.energy0 += c.E; }
+        out.mass0 *= dx; out.mom0 *= dx; out.energy0 *= dx;
+    }
 
     double t = 0.0;
     int step = 0;
@@ -302,6 +312,13 @@ RunResult runOne(const RunConfig& cfg) {
     out.recon_time    = scheme->getReconTime();
     out.riemann_time  = scheme->getRiemannTime();
     out.solution      = scheme->getSolution();
+
+    {   // конечные интегралы
+        auto U1 = scheme->getConservativeSolution();
+        for (const auto& c : U1) { out.mass1 += c.rho; out.mom1 += c.rho_u; out.energy1 += c.E; }
+        out.mass1 *= dx; out.mom1 *= dx; out.energy1 *= dx;
+    }
+    
     if (auto* e = dynamic_cast<ENO3Scheme*>(scheme.get())) {
         out.tmpl_left  = e->getTemplatesLeft();
         out.tmpl_right = e->getTemplatesRight();
@@ -324,6 +341,7 @@ RunResult runOne(const RunConfig& cfg) {
                 cfg.x_min, cfg.n_cells, dx, cfg.exact_quadrature);
         }
         out.l1       = computeL1FromAveraged(out.solution, out.exact_averaged);
+        out.linf     = computeLinfFromAveraged(out.solution, out.exact_averaged); 
         out.tv_num   = computeTV(out.solution);
         out.tv_exact = computeTVFromAveraged(out.exact_averaged);
         out.tv_plus  = out.tv_num - out.tv_exact;

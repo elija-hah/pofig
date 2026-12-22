@@ -28,3 +28,9 @@ double computeTVPlus(const std::vector<PrimitiveVars>& numerical,
 
 bool checkPositivity(const std::vector<PrimitiveVars>& solution);
 bool hasMetric(const std::vector<std::string>& metrics, const std::string& name);
+
+double computeLinfFromAveraged(const std::vector<PrimitiveVars>& numerical,
+                               const std::vector<double>& exact_averaged);
+
+double computeLinfScalar(const std::vector<double>& numerical,
+                         const std::vector<double>& exact);

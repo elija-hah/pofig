@@ -51,6 +51,7 @@ struct RunResult {
     std::string error;                  // НОВОЕ: текст ошибки (пусто если нет)
 
     double l1 = std::nan("");
+    double linf = std::nan("");
     double tv_plus = std::nan("");
     double tv_num = std::nan("");
     double tv_exact = std::nan("");
@@ -91,6 +92,9 @@ struct RunResult {
     int passes = 0;
     std::vector<double> u_scalar;        // скалярное решение
     double tv_growth = std::nan("");
+    double mass0 = 0.0, mass1 = 0.0;
+    double mom0  = 0.0, mom1  = 0.0;
+    double energy0 = 0.0, energy1 = 0.0;
 
     // Преобразование в map для удобной записи в CSV/JSON
     std::map<std::string, double> asMetrics() const;
