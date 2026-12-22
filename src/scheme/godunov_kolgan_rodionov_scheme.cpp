@@ -47,6 +47,8 @@ SchemeStepResult GodunovKolganRodionovScheme::step(double dt, const IRiemannSolv
         Wl_n[m] = L; Wr_n[m] = R;
     }
 
+    // CHECK: GKR_PREDICTOR
+
     // ===== ЭТАП 2: предиктор (15а.15), потоки F(W) без задачи Римана =====
     std::vector<PrimitiveVars> Wt(cells_.size());
     for (int c = 2; c <= n + 1; ++c) {            // основная ячейка c

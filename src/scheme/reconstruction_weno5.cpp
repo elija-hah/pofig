@@ -2,6 +2,7 @@
 #include "scheme/characteristics.h"
 #include "core/variables.h"
 #include "core/eos.h"
+#include "scheme/limiter_positive.h"
 #include <cmath>
 #include <algorithm>
 #include <iostream>
@@ -43,7 +44,7 @@ static double beta2(const std::vector<double>& c) {   // stencil c[2],c[3],c[4]
     return (13.0/12.0)*d2*d2 + (1.0/4.0)*d1*d1;
 }
 
-// Нелинейные веса ω_r (§22.4)
+// CHECK: WENO5_WEIGHTS
 static void compute_weights(const double beta[3], double omega[3]) {
     const double d[3] = {0.1, 0.6, 0.3};
     const double eps = 1e-6;
@@ -56,37 +57,7 @@ static void compute_weights(const double beta[3], double omega[3]) {
     for (int r = 0; r < 3; ++r) omega[r] = alpha[r] / sum_alpha;
 }
 
-// Поправка §22.7: сжатие к среднему с подбором θ
-static PrimitiveVars limit_positive(const PrimitiveVars& Wrec,
-                                    const PrimitiveVars& Wavg, double gamma) {
-    if (!(Wavg.rho > 0 && Wavg.p > 0 && std::isfinite(Wavg.p))) return Wavg;
-    if (!(std::isfinite(Wrec.rho) && std::isfinite(Wrec.u) && std::isfinite(Wrec.p)))
-        return Wavg;
-    ConservativeVars Ur = toConservative(Wrec, gamma);
-    ConservativeVars Ua = toConservative(Wavg, gamma);
-    const double rho_min = 1e-12;
-    const double p_min = 1e-12;
-    auto p_of = [&](double t) {
-        ConservativeVars U{Ua.rho+t*(Ur.rho-Ua.rho), Ua.rho_u+t*(Ur.rho_u-Ua.rho_u),
-                           Ua.E+t*(Ur.E-Ua.E)};
-        return toPrimitive(U, gamma).p;
-    };
-    double th = 1.0;
-    if (Ur.rho < rho_min)
-        th = std::min(th, (Ua.rho-rho_min)/std::max(1e-300, Ua.rho-Ur.rho));
-    if (p_of(th) < p_min) {
-        double lo=0.0, hi=th;
-        for (int it=0; it<16; ++it){ double mid=0.5*(lo+hi); (p_of(mid)>=p_min)?lo=mid:hi=mid; }
-        th = lo;
-    }
-    ConservativeVars U{Ua.rho+th*(Ur.rho-Ua.rho), Ua.rho_u+th*(Ur.rho_u-Ua.rho_u),
-                       Ua.E+th*(Ur.E-Ua.E)};
-    PrimitiveVars W = toPrimitive(U, gamma);
-    return (W.rho>0 && W.p>0 && std::isfinite(W.p)) ? W : Wavg;
-}
-
-// CHECK: WENO5_WEIGHTS — тест на данных §22.5
-static void check_weno5_weights() {
+void check_weno5_weights() {
     // Данные из §22.5: 1.00, 1.20, 1.30, 1.35, 0.10
     std::vector<double> c = {1.00, 1.20, 1.30, 1.35, 0.10};
     double beta[3] = {beta0(c), beta1(c), beta2(c)};
@@ -191,10 +162,10 @@ WENO5Face reconstruct_weno5(const std::vector<PrimitiveVars>& cells, int m,
     
     // Поправка §22.7
     if (!(out.W_left.rho > 0 && out.W_left.p > 0 && std::isfinite(out.W_left.p))) {
-        out.W_left = limit_positive(out.W_left, cells[m + 2], gamma);
+        out.W_left = limit_positive(out.W_left, cells[m], gamma);
     }
     if (!(out.W_right.rho > 0 && out.W_right.p > 0 && std::isfinite(out.W_right.p))) {
-        out.W_right = limit_positive(out.W_right, cells[m + 3], gamma);
+        out.W_right = limit_positive(out.W_right, cells[m + 2], gamma);
     }
     
     return out;

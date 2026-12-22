@@ -49,13 +49,6 @@ void ENO3Scheme::computeFluxes(const std::vector<PrimitiveVars>& cells,
         auto t1 = std::chrono::high_resolution_clock::now();
         recon_time_ += std::chrono::duration<double>(t1 - t0).count();
 
-        // Страховка: если реконструкция дала nan/inf/отрицательное — откат к среднему ячейки
-        if (!(f.W_left.rho > 0 && f.W_left.p > 0 && std::isfinite(f.W_left.p))) {
-            f.W_left = cells[m + 2]; res.positivity_fixes++;
-        }
-        if (!(f.W_right.rho > 0 && f.W_right.p > 0 && std::isfinite(f.W_right.p))) {
-            f.W_right = cells[m + 3]; res.positivity_fixes++;
-        }
         tmpl_left_[m] = f.tmpl_left; tmpl_right_[m] = f.tmpl_right;
 
         auto t2 = std::chrono::high_resolution_clock::now();
@@ -105,6 +98,7 @@ SchemeStepResult ENO3Scheme::step(double dt, const IRiemannSolver& solver) {
         }
     };
 
+    // CHECK: RK3_SSP
     // стадия 1: u(1) = u^n + dt L(u^n)
     euler(U0_, U1_);
     commit(U1_, cells_, gamma_, n_, res.positivity_fixes);

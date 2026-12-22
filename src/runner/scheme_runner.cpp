@@ -15,6 +15,7 @@
 #include "scheme/maccormack_scheme.h"
 #include "scheme/maccormack_scalar.h"
 #include "scheme/linear_advection.h"
+#include "scheme/reconstruction_weno5.h"
 
 
 #include <algorithm>
@@ -56,28 +57,7 @@ std::vector<PrimitiveVars> generateInitialData(const RunConfig& cfg) {
     return cells;
 }
 
-} // namespace
-
-#include "runner/scheme_runner.h"
-
-#include "scheme/scheme_factory.h"
-#include "scheme/time_step.h"
-#include "scheme/metrics.h"
-#include "riemann/exact_solver.h"
-#include "scheme/eno3_scheme.h"
-#include "riemann/hllc_solver.h"
-#include "scheme/weno5_scheme.h"
-#include "scheme/advection_scheme.h"
-#include "scheme/semenov_scheme.h"
-#include "scheme/reconstruction_semenov.h"
-#include "scheme/maccormack_scheme.h"
-#include "scheme/maccormack_scalar.h"
-#include "scheme/linear_advection.h"
-
-#include <algorithm>
-#include <chrono>
-#include <cmath>
-#include <iostream>
+}
 
 // ============================================================================
 // Ветка 1: advection (только recon_sin)
@@ -496,8 +476,12 @@ RunResult runOne(const RunConfig& cfg) {
 
     static bool checked_semenov = false;
     if (!checked_semenov) { check_semenov_limit(); checked_semenov = true; }
+
     static bool checked_macc = false;
     if (!checked_macc) { check_maccormack_step(); check_maccormack_visc(); checked_macc = true; }
+
+    static bool checked_weno = false;
+    if (!checked_weno) { check_weno5_weights(); checked_weno = true; }
 
     if (cfg.scheme_name == "advection") {
         runAdvectionReconSin(cfg, out);

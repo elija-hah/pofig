@@ -23,6 +23,7 @@ void GodunovScheme::setInitialData(const std::vector<PrimitiveVars>& cells) {
     applyBoundaryConditions();
 }
 
+// CHECK: GODUNOV_STEP
 SchemeStepResult GodunovScheme::step(double dt, const IRiemannSolver& riemann_solver) {
     SchemeStepResult result;
     result.positivity_fixes = 0;

@@ -34,6 +34,8 @@ static std::vector<std::vector<double>> inv3x3(const std::vector<std::vector<dou
     return R;
 }
 
+// CHECK: CHAR_VARS
+
 std::vector<std::vector<double>> computeR(const PrimitiveVars& W, double gamma) {
     double a = soundSpeed(W.rho, W.p, gamma);
     double H = specificEnthalpy(W.rho, W.u, W.p, gamma);  // H = e + p/rho + u^2/2

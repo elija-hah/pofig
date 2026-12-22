@@ -13,3 +13,5 @@ struct WENO5Face {
 // check_weights — если true, прогнать CHECK: WENO5_WEIGHTS на данных §22.5
 WENO5Face reconstruct_weno5(const std::vector<PrimitiveVars>& cells, int m,
                             double gamma, bool check_weights = false);
+
+void check_weno5_weights(); 

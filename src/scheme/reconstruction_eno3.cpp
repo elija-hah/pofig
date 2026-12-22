@@ -2,6 +2,7 @@
 #include "scheme/characteristics.h"
 #include "core/variables.h"
 #include "core/eos.h"
+#include "scheme/limiter_positive.h"
 #include <cmath>
 #include <algorithm>
 
@@ -60,6 +61,8 @@ static int choose_template_right(const std::vector<std::vector<double>>& comps) 
     }
 }
 
+// CHECK: ENO3_RECON
+
 ENO3Face reconstruct_eno3(const std::vector<PrimitiveVars>& cells, int m,
                           double gamma, ReconVars mode) {
     ENO3Face out;
@@ -115,5 +118,9 @@ ENO3Face reconstruct_eno3(const std::vector<PrimitiveVars>& cells, int m,
         out.W_left  = {vL[0], vL[1], vL[2]};
         out.W_right = {vR[0], vR[1], vR[2]};
     }
+    if (!(out.W_left.rho>0 && out.W_left.p>0 && std::isfinite(out.W_left.p)))
+        out.W_left = limit_positive(out.W_left, cells[m], gamma);
+    if (!(out.W_right.rho>0 && out.W_right.p>0 && std::isfinite(out.W_right.p)))
+        out.W_right = limit_positive(out.W_right, cells[m+1], gamma);
     return out;
 }

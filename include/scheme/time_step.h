@@ -6,6 +6,7 @@
 #include <limits>
 #include <cmath>
 
+// CHECK: CFL_DT
 // Обычный CFL: dt = cfl * min_i (dx / (|u_i| + a_i))
 inline double computeTimeStep(const std::vector<PrimitiveVars>& solution,
                               double gamma, double cfl, double dx) {

@@ -28,6 +28,7 @@ Increments computeIncrements(const std::vector<PrimitiveVars>& cells, int i) {
 
 // Реконструкция на грани i+1/2 (формула 15а.2)
 // Возвращает W^L_{i+1/2} и W^R_{i+1/2}
+// CHECK: KOLGAN_RECON
 void reconstruct(const std::vector<PrimitiveVars>& cells, int i,
                  const Increments& inc_i, const Increments& inc_ip1,
                  PrimitiveVars& W_left, PrimitiveVars& W_right) {
