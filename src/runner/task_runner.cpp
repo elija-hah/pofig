@@ -208,7 +208,13 @@ static void applyInputOptions(TaskConfig& t, const json& j) {
     t.save_exact       = j.value("save_exact", false);
     t.exact_quadrature = j.value("exact_quadrature", 16);
     t.dt_mode          = j.value("dt_mode", "cfl");
+    t.cfl_startup_steps = j.value("cfl_startup_steps", 0);
+    t.cfl_startup       = j.value("cfl_startup", 0.2);
     t.riemann_solver   = j.value("riemann_solver", "exact");
+    if (j.contains("riemann_solvers"))
+        t.riemann_solvers = j["riemann_solvers"].get<std::vector<std::string>>();
+    else
+        t.riemann_solvers = { t.riemann_solver };
 }
 
 // CHECK: INPUT_PARSE
@@ -244,20 +250,23 @@ int runTask(const TaskConfig& task, const std::string& config_root) {
             "riemann_calls,flux_calls,steps,time_s,recon_time,riemann_time,error,flux,t_end\n";
     }
 
-    struct Job { std::string test, scheme, recon_mode; int N; double CFL; int snap; double kappa; };
+    struct Job { std::string test, scheme, recon_mode, rsolver; int N; double CFL; int snap; double kappa; };
     std::vector<Job> jobs;
     if (!task.runs.empty()) {
-        for (auto& r : task.runs) jobs.push_back({r.test, r.scheme, r.recon_mode, r.N, r.CFL, r.snapshot_every, r.macc_kappa});
+        for (auto& r : task.runs) jobs.push_back({r.test, r.scheme, r.recon_mode, 
+            task.riemann_solver, r.N, r.CFL, r.snapshot_every, r.macc_kappa});
     } else {
-        for (auto& t : task.tests) for (auto& s : task.schemes)
-            for (auto& rm : task.recon_mode)
-                for (auto& k : task.macc_kappa) {
-                    std::vector<double> cfls;
-                    if (task.cfl_by_test.count(t))      cfls = task.cfl_by_test.at(t);
-                    else if (task.cfl_by_scheme.count(s)) cfls = task.cfl_by_scheme.at(s);
-                    else                                 cfls = task.CFL;
-                    for (int N : task.N) for (double c : cfls) jobs.push_back({t, s, rm, N, c, 0, k});
-                }
+        for (auto& rs : task.riemann_solvers)
+            for (auto& t : task.tests) for (auto& s : task.schemes)
+                for (auto& rm : task.recon_mode)
+                    for (auto& k : task.macc_kappa) {
+                        std::vector<double> cfls;
+                        if (task.cfl_by_test.count(t))      cfls = task.cfl_by_test.at(t);
+                        else if (task.cfl_by_scheme.count(s)) cfls = task.cfl_by_scheme.at(s);
+                        else                                 cfls = task.CFL;
+                        for (int N : task.N) for (double c : cfls) 
+                            jobs.push_back({t, s, rm, rs, N, c, 0, k});  // ← добавлен rs
+                    }
     }
 
     std::map<std::string, json> cache;
@@ -272,9 +281,11 @@ int runTask(const TaskConfig& task, const std::string& config_root) {
         auto& j = jobs[k];
         RunConfig rc = buildRunConfig(getTest(j.test), j.scheme, j.N, j.CFL, task.exact_quadrature);
         rc.recon_vars = task.recon_vars;
-        rc.riemann_solver = task.riemann_solver;
+        rc.riemann_solver = j.rsolver;
         rc.snapshot_every = j.snap;
         rc.dt_mode = task.dt_mode;   // <-- НОВОЕ
+        rc.cfl_startup_steps = task.cfl_startup_steps;
+        rc.cfl_startup       = task.cfl_startup;
         rc.recon_mode = j.recon_mode;
         rc.macc_kappa = j.kappa;
         rc.macc_alternate = task.macc_alternate;

@@ -1,0 +1,16 @@
+{
+  "task": "riemann_compare",
+  "output_mode": "flat_csv",
+  "output_dir": "output/riemann/part1_flux_compare",
+  "tests": ["sod", "toro1_lec", "toro2_lec", "toro3_lec", "toro4_lec", "toro5_lec"],
+  "schemes": ["godunov"],
+  "riemann_solvers": ["exact", "roe", "roe_nofix", "osher", "hll", "hllc"],
+  "N": [100, 200],
+  "CFL": [0.8],
+  "cfl_startup_steps": 5,
+  "cfl_startup": 0.2,
+  "save_solutions": "N=200",
+  "save_exact": true,
+  "newton_max_iter": 1000,
+  "newton_tol": 1e-6
+}

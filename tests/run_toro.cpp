@@ -4,6 +4,9 @@
 #include <algorithm>
 #include <string>
 #include "runner/scheme_runner.h"
+#include "riemann/roe_solver.h"
+#include "riemann/osher_solver.h"
+#include "riemann/hll_solver.h"
 
 #include "scheme/reconstruction_eno3.h"
 #include "scheme/eno3_scheme.h"
@@ -144,5 +147,54 @@ TEST(Conservation, GasPeriodicSmooth) {
         EXPECT_LT(rel(r.mass1,   r.mass0),   1e-10) << "масса";
         EXPECT_LT(rel(r.mom1,    r.mom0),    1e-10) << "импульс";
         EXPECT_LT(rel(r.energy1, r.energy0), 1e-10) << "энергия";
+    }
+}
+
+// Проверка потоков приближённых решателей на задаче Сода — эталоны из §17.7, §18.9, §19.4.
+TEST(RiemannFlux, Sod) {
+    const PrimitiveVars W_L{1.0, 0.0, 1.0};
+    const PrimitiveVars W_R{0.125, 0.0, 0.1};
+    const double gamma = 1.4;
+
+    // --- Roe (с энтропийной поправкой) — §17.7 шаг 3 ---
+    {
+        RoeSolver roe;
+        auto r = roe.solve(W_L, W_R, gamma);
+        ASSERT_TRUE(r.flux_ready);
+        EXPECT_NEAR(r.flux.rho,   0.3907, 5e-4) << "Roe mass";
+        EXPECT_NEAR(r.flux.rho_u, 0.5500, 5e-4) << "Roe momentum";
+        EXPECT_NEAR(r.flux.E,     1.2959, 1e-3) << "Roe energy";
+    }
+
+    // --- Osher, порядок P — §18.9 шаг 3 ---
+    {
+        OsherSolver osher;
+        osher.setOrder(OsherOrder::P);
+        auto r = osher.solve(W_L, W_R, gamma);
+        ASSERT_TRUE(r.flux_ready);
+        EXPECT_NEAR(r.flux.rho,   0.3951, 5e-4) << "Osher P mass";
+        EXPECT_NEAR(r.flux.rho_u, 0.6699, 5e-4) << "Osher P momentum";
+        EXPECT_NEAR(r.flux.E,     1.1535, 1e-3) << "Osher P energy";
+    }
+
+    // --- HLL, оценка Einfeldt (19.5) — §19.4 шаг 2 ---
+    {
+        HLLSolver hll;   // по умолчанию speed_type_ = Einfeldt
+        auto r = hll.solve(W_L, W_R, gamma);
+        ASSERT_TRUE(r.flux_ready);
+        EXPECT_NEAR(r.flux.rho,   0.5107, 5e-4) << "HLL mass";
+        EXPECT_NEAR(r.flux.rho_u, 0.5440, 5e-4) << "HLL momentum";
+        EXPECT_NEAR(r.flux.E,     1.3133, 1e-3) << "HLL energy";
+    }
+
+    // --- Roe без поправки (roe_nofix): на Соде поправка не срабатывает → тот же поток ---
+    {
+        RoeSolver roe;
+        roe.setEntropyFix(false);
+        auto r = roe.solve(W_L, W_R, gamma);
+        ASSERT_TRUE(r.flux_ready);
+        EXPECT_NEAR(r.flux.rho,   0.3907, 5e-4) << "Roe nofix mass";
+        EXPECT_NEAR(r.flux.rho_u, 0.5500, 5e-4) << "Roe nofix momentum";
+        EXPECT_NEAR(r.flux.E,     1.2959, 1e-3) << "Roe nofix energy";
     }
 }

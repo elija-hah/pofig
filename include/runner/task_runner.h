@@ -19,14 +19,15 @@ struct TaskConfig {
     int  exact_quadrature = 16;
     std::string recon_vars = "characteristic";
     std::string riemann_solver = "exact";
+    std::vector<std::string> riemann_solvers = {"exact"};
     struct Run { std::string test, scheme, recon_mode; int N; double CFL; int snapshot_every;double macc_kappa = 1.0;};
     std::vector<Run> runs;
     std::string dt_mode = "cfl";
     std::vector<std::string> recon_mode = {"minmod"};
     std::vector<double> macc_kappa = {1.0};   // <-- было double, стал список
     bool macc_alternate = false;
-
-
+    int    cfl_startup_steps = 0;
+    double cfl_startup = 0.2;
 };
 
 

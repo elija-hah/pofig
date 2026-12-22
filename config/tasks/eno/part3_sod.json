@@ -5,7 +5,7 @@
   "metrics_csv": "metrics.csv",
   "tests": ["sod"],
   "schemes": ["eno3", "godunov_kolgan_rodionov"],
-  "riemann_solver": "hllc",
+  "riemann_solver": "exact",
   "recon_vars": "characteristic",
   "N": [200],
   "CFL": [0.4],

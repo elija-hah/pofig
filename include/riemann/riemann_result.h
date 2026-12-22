@@ -24,5 +24,8 @@ struct RiemannResult {
     bool   vacuum;
     int    iterations;
     double initial_guess_p;
-    std::string guessp_branch; //хранит какой способ расчета первого приближения использовался "two_rarefaction" / "linear" / "two_shock"
+    std::string guessp_branch;
+
+    ConservativeVars flux;      // готовый поток (Roe/Osher/HLL/HLLC)
+    bool flux_ready = false;    // true → riemannFlux возвращает flux напрямую
 };

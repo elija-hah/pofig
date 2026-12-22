@@ -41,6 +41,9 @@ struct RunConfig {
     std::string recon_mode = "minmod";   // godunov|minmod|vanleer|semenov_s0|semenov_mm|semenov_vl|semenov_sim
     double adv_a = 1.0;                  // скорость переноса (скалярные тесты)
     std::string profile = "sin";         // sin|step|sin_step
+    
+    int    cfl_startup_steps = 0;
+    double cfl_startup = 0.2;
 };
 
 // Результат ОДНОГО прогона. Ничего не знает о файлах.
