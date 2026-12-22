@@ -12,6 +12,7 @@
 #include "scheme/reconstruction_semenov.h"
 #include "scheme/maccormack_scheme.h"
 #include "scheme/maccormack_scalar.h"
+#include "scheme/linear_advection.h"
 
 #include <algorithm>
 #include <chrono>
@@ -140,6 +141,71 @@ RunResult runOne(const RunConfig& cfg) {
             out.steps=0; return out;
         }
     }
+        // ===== СКАЛЯРНАЯ ветка линейных схем (раздел 2) =====
+    if (LinearAdvectionScheme::isLinear(cfg.scheme_name)) {
+        const double dx = (cfg.x_max - cfg.x_min) / cfg.n_cells;
+        const double PI = 3.14159265358979323846;
+        const double a = cfg.adv_a;
+        auto u0f = [&](double x) {   // начальный профиль (раздел 2 / §156.13)
+            double y = std::fmod(x - cfg.x_min, 1.0); if (y < 0) y += 1.0;
+            if (cfg.initial_type == "lin_sine") return std::sin(2 * PI * y);
+            if (cfg.initial_type == "adv") {
+                if (y > 0.1 && y < 0.3) return 1.0;
+                if (y >= 0.45 && y <= 0.95) {
+                    double s = std::sin(PI * (y - 0.45) / 0.5); return s * s;
+                }
+                return 0.0;
+            }
+            return 0.0;
+        };
+        std::vector<double> u0(cfg.n_cells);
+        for (int i = 0; i < cfg.n_cells; ++i)
+            u0[i] = cellAverage(u0f, cfg.x_min + i * dx, cfg.x_min + (i + 1) * dx, 200);
+
+        LinearAdvectionScheme sch;
+        sch.initialize(cfg.n_cells, a, cfg.x_min, cfg.x_max);
+        sch.setScheme(cfg.scheme_name);
+        sch.setBoundaryType(cfg.boundary);
+        sch.setInitialData(u0);
+
+        auto t0 = std::chrono::high_resolution_clock::now();
+        double dt = cfg.cfl * dx / std::fabs(a), t = 0.0;
+        int st = 0;
+        double tv_prev = computeTVScalar(u0), tvg = 0.0;
+        while (t < cfg.tout - 1e-12) {
+            if (t + dt > cfg.tout) dt = cfg.tout - t;
+            sch.step(dt); t += dt; ++st;
+            double tv = computeTVScalar(sch.getSolution());
+            tvg = std::max(tvg, tv - tv_prev); tv_prev = tv;
+        }
+        out.u_scalar = sch.getSolution();
+        out.tv_growth = tvg;
+        out.steps = st;
+
+        auto uex = [&](double x) { return u0f(x - a * cfg.tout); };
+        std::vector<double> e(cfg.n_cells);
+        for (int i = 0; i < cfg.n_cells; ++i)
+            e[i] = cellAverage(uex, cfg.x_min + i * dx, cfg.x_min + (i + 1) * dx, 200);
+
+        if (cfg.initial_type == "adv") {
+            std::vector<char> m1(cfg.n_cells), m2(cfg.n_cells);
+            for (int i = 0; i < cfg.n_cells; ++i) {
+                double xc = cfg.x_min + (i + 0.5) * dx;
+                m1[i] = (xc < 0.4); m2[i] = (xc > 0.4);
+            }
+            out.l1   = computeL1Masked(out.u_scalar, e, m1, dx);
+            out.linf = computeLinfMasked(out.u_scalar, e, m1);
+            out.l1_sin2   = computeL1Masked(out.u_scalar, e, m2, dx);
+            out.linf_sin2 = computeLinfMasked(out.u_scalar, e, m2);
+        } else {
+            out.l1   = computeL1Masked(out.u_scalar, e, std::vector<char>(cfg.n_cells, 1), dx);
+            out.linf = computeLinfMasked(out.u_scalar, e, std::vector<char>(cfg.n_cells, 1));
+        }
+        out.time_s = std::chrono::duration<double>(
+            std::chrono::high_resolution_clock::now() - t0).count();
+        return out;
+    }
+
     // ===== СКАЛЯРНАЯ ветка maccormack (lin_sine, hopf) =====
     if (cfg.scheme_name == "maccormack_scalar") {
         const double dx=(cfg.x_max-cfg.x_min)/cfg.n_cells;
@@ -318,7 +384,7 @@ RunResult runOne(const RunConfig& cfg) {
         for (const auto& c : U1) { out.mass1 += c.rho; out.mom1 += c.rho_u; out.energy1 += c.E; }
         out.mass1 *= dx; out.mom1 *= dx; out.energy1 *= dx;
     }
-    
+
     if (auto* e = dynamic_cast<ENO3Scheme*>(scheme.get())) {
         out.tmpl_left  = e->getTemplatesLeft();
         out.tmpl_right = e->getTemplatesRight();

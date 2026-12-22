@@ -70,7 +70,8 @@ static RunConfig buildRunConfig(const json& t, const std::string& scheme,
         c.u_const = t.value("u_const", 1.0);
         c.p_const = t.value("p_const", 1.0);
         c.W_L = {1,0,1}; c.W_R = {1,0,1};
-    } else if (c.initial_type == "recon_sin" || c.initial_type == "adv_step" || c.initial_type == "adv_sin2") {
+    } else if (c.initial_type == "recon_sin" || c.initial_type == "adv_step" ||
+               c.initial_type == "adv_sin2" || c.initial_type == "adv") {   // ← добавить "adv"
         c.adv_a   = t.value("adv_a", 1.0);
         c.profile = t.value("profile", "sin");
         c.x0      = t.value("x0", 0.5);
@@ -78,6 +79,9 @@ static RunConfig buildRunConfig(const json& t, const std::string& scheme,
     } else if (c.initial_type == "lin_sine" || c.initial_type == "hopf") {  // <-- НОВОЕ
         c.W_L = {1,0,1}; c.W_R = {1,0,1};  // заглушка, в скалярной ветке не используется
     } else {
+        if (!t.contains("W_L") || !t.contains("W_R"))
+            throw std::runtime_error("test '" + t.value("name","?") +
+                "': нет W_L/W_R и неизвестный initial_type=" + c.initial_type);
         c.W_L = {t["W_L"]["rho"], t["W_L"]["u"], t["W_L"]["p"]};
         c.W_R = {t["W_R"]["rho"], t["W_R"]["u"], t["W_R"]["p"]};
     }
@@ -92,9 +96,16 @@ static RunConfig buildRunConfig(const json& t, const std::string& scheme,
 }
 
 static void writeSolutionCSV(const std::string& path, const RunResult& r, const RunConfig& c) {
-    if (r.solution.empty()) return;
-    std::ofstream out(path);
     double dx = (c.x_max - c.x_min) / c.n_cells;
+    if (r.solution.empty()) {                 // скалярная ветка: пишем u
+        if (r.u_scalar.empty()) return;
+        std::ofstream out(path);
+        out << "x,u\n";
+        for (int i = 0; i < c.n_cells; ++i)
+            out << c.x_min + (i + 0.5) * dx << "," << r.u_scalar[i] << "\n";
+        return;
+    }
+    std::ofstream out(path);
     out << "x,rho,u,p,e\n";
     for (int i = 0; i < c.n_cells; ++i) {
         double x = c.x_min + (i + 0.5) * dx;
@@ -289,13 +300,22 @@ int runTask(const TaskConfig& task, const std::string& config_root) {
                                 j.scheme=="godunov_kolgan_rodionov" || j.scheme=="semenov" ||
                                 j.scheme=="eno3" || j.scheme=="weno5");
             std::string flux = uses_solver ? rc.riemann_solver : "none";
-            csv << j.test << "," << j.scheme << "," << j.recon_mode << "," << j.N << "," << j.CFL << "," << j.kappa << ","
-                << (r.crashed ? 1 : 0) << "," << r.l1 << "," << r.linf << "," << r.tv_growth << "," << r.passes << ","
-                << r.tv_plus << "," << r.tv_exact
-                << "," << r.positivity_fixes << "," << r.riemann_calls << ","
-                << r.flux_calls << "," << r.steps << "," << r.time_s << ","
-                << r.recon_time << "," << r.riemann_time << ","
-                << csv_quote(r.error) << "," << flux << "," << rc.tout << "\n";
+            auto writeRow = [&](const std::string& test_name, double l1v, double linfv) {
+                csv << test_name << "," << j.scheme << "," << j.recon_mode << "," << j.N << ","
+                    << j.CFL << "," << j.kappa << ","
+                    << (r.crashed ? 1 : 0) << "," << l1v << "," << linfv << "," << r.tv_growth << ","
+                    << r.passes << "," << r.tv_plus << "," << r.tv_exact
+                    << "," << r.positivity_fixes << "," << r.riemann_calls << ","
+                    << r.flux_calls << "," << r.steps << "," << r.time_s << ","
+                    << r.recon_time << "," << r.riemann_time << ","
+                    << csv_quote(r.error) << "," << flux << "," << rc.tout << "\n";
+            };
+            if (j.test == "adv") {
+                writeRow("adv_step",  r.l1,     r.linf);
+                writeRow("adv_sin2",  r.l1_sin2, r.linf_sin2);
+            } else {
+                writeRow(j.test, r.l1, r.linf);
+            }
         } else {
             per_test_metrics[j.test][j.scheme] = metricsJson(r);
         }

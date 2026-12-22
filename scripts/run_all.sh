@@ -22,6 +22,9 @@ done
 for t in eno weno semenov maccormack; do
   [ -f scripts/$t/run_all.py ] && python3 scripts/$t/run_all.py || true
 done
+for t in linear eno weno semenov maccormack; do
+  [ -f scripts/$t/run_all.py ] && python3 scripts/$t/run_all.py || true
+done
 
 echo "=== 4. Обработка: results/table.csv + results/*.png (один файл, п.1.6) ==="
 python3 scripts/postprocess.py

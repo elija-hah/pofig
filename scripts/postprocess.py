@@ -39,8 +39,11 @@ def collect_rows():
         df = pd.read_csv(m)
         if "l1" not in df.columns: continue          # не наш формат
         for _, r in df.iterrows():
+            sch = str(r["scheme"]); rm = str(r.get("recon_mode",""))
+            if sch == "advection" and rm in ("godunov","minmod","vanleer"):
+                sch = "lin_" + rm
             rows.append({
-                "scheme": sname(r["scheme"]),
+                "scheme": sname(sch),
                 "flux":   str(r.get("flux","none")),
                 "test":   tname(r["test"]),
                 "N": int(r["N"]), "CFL": r["CFL"],

@@ -96,6 +96,9 @@ struct RunResult {
     double mom0  = 0.0, mom1  = 0.0;
     double energy0 = 0.0, energy1 = 0.0;
 
+    double l1_sin2 = std::nan("");   // adv_sin2 (маска x>0.4), только для initial_type=="adv"
+    double linf_sin2 = std::nan("");
+
     // Преобразование в map для удобной записи в CSV/JSON
     std::map<std::string, double> asMetrics() const;
 };

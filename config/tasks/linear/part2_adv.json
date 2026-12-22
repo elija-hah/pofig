@@ -1,0 +1,5 @@
+{ "task":"adv","output_mode":"flat_csv",
+  "output_dir":"output/linear/part2_adv","metrics_csv":"metrics.csv",
+  "tests":["adv"],"schemes":["upwind","lax_friedrichs","lax_wendroff","beam_warming",
+    "tvd_minmod","tvd_vanleer","tvd_superbee","tvd_mc"],
+  "N":[100,400],"CFL":[0.5],"save_solutions":"N=100","save_exact":false }

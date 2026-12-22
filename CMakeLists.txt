@@ -51,6 +51,7 @@ set(SCHEME_SOURCES
     src/scheme/semenov_scheme.cpp
     src/scheme/maccormack_scheme.cpp
     src/scheme/maccormack_scalar.cpp
+    src/scheme/linear_advection.cpp
 )
 
 # --- Создаём статическую библиотеку ядра (prac15 + схемы) ---
