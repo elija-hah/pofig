@@ -7,6 +7,7 @@ import pandas as pd, numpy as np
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from common import OUT_SEMENOV, metrics_csv, slopes_csv, SEMENOV_MODES, SEMENOV_TORO, SEMENOV_GAS_SCHEMES
+
 plt.rcParams["figure.figsize"]=(10,6)
 
 def table_recon_sin():
@@ -55,13 +56,65 @@ def plot_gas():
             files = list(base.glob("N100_CFL0.4/solution.csv"))
             if not files: continue
             d=pd.read_csv(files[0]); ax.plot(d['x'],d['rho'],'-',color=col,lw=1.2,label=sch)
-        ex = OUT_SEMENOV/"part3_gas"/test/"exact.csv"
-        if ex.exists():
-            e=pd.read_csv(ex); ax.plot(e['x'],e['rho'],'k:',lw=1,label='точное')
+            ex = OUT_SEMENOV/"part3_gas"/test/"exact.csv"
+            if ex.exists():
+                e=pd.read_csv(ex); ax.plot(e['x'],e['rho'],'k:',lw=1,label='точное')
         ax.set_ylabel('ρ'); ax.legend(); ax.grid(alpha=0.3); ax.set_title(test)
     out=OUT_SEMENOV/"part3_gas"/"plots"/"gas.png"; out.parent.mkdir(parents=True,exist_ok=True)
     plt.tight_layout(); plt.savefig(out,dpi=150); plt.close(); print(f"  [ok] {out}")
 
+def plot_toro_tests():
+    """Построение графиков для всех тестов Торо (toro1..toro5 и их lec-версий)."""
+    df = pd.read_csv(metrics_csv("part3_gas"))
+    # Берём все тесты, содержащие 'toro' в имени
+    tests = sorted([t for t in df['test'].unique() if 'toro' in t])
+    if not tests:
+        print("  [warn] нет данных по тестам Торо для графиков")
+        return
+        
+    n_tests = len(tests)
+    # Сетка: строки - тесты, столбцы - переменные (rho, u, p)
+    fig, axes = plt.subplots(n_tests, 3, figsize=(15, 4 * n_tests))
+    if n_tests == 1:
+        axes = axes.reshape(1, -1)
+        
+    for i, test in enumerate(tests):
+        for j, var in enumerate(['rho', 'u', 'p']):
+            ax = axes[i, j]
+            for sch, col in zip(SEMENOV_GAS_SCHEMES, ["green", "red", "blue"]):
+                base = OUT_SEMENOV/"part3_gas"/test/sch
+                files = list(base.glob("N100_CFL0.4/solution.csv"))
+                if not files: continue
+                d = pd.read_csv(files[0])
+                ax.plot(d['x'], d[var], '-', color=col, lw=1.2, label=sch)
+            
+            ex = OUT_SEMENOV/"part3_gas"/test/"exact.csv"
+            if ex.exists():
+                e = pd.read_csv(ex)
+                ax.plot(e['x'], e[var], 'k:', lw=1.5, label='exact')
+                
+            ax.set_title(f"{test} — {var}")
+            ax.grid(alpha=0.3)
+            if j == 0:
+                ax.set_ylabel(var)
+            if i == n_tests - 1:
+                ax.set_xlabel('x')
+            if i == 0 and j == 2:
+                ax.legend(fontsize=8)
+                
+    out = OUT_SEMENOV/"part3_gas"/"plots"/"toro_tests.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout()
+    plt.savefig(out, dpi=150)
+    plt.close()
+    print(f"  [ok] {out}")
+
 def main():
-    table_recon_sin(); table_adv(); plot_profiles(); plot_gas()
-if __name__=="__main__": main()
+    table_recon_sin()
+    table_adv()
+    plot_profiles()
+    plot_gas()
+    plot_toro_tests()  # <-- добавлено построение графиков по всем тестам Торо
+
+if __name__=="__main__":
+    main()
